@@ -1156,7 +1156,7 @@ function customerCancelSectionHtml(groupId, o) {
   if (elig.eligible) {
     return `<div style="margin-top:8px; text-align:left;"><button class="btn danger small" onclick="openCustomerCancelModal(${groupId})">إلغاء الطلب</button></div>`;
   }
-  if (elig.reason) return `<div style="font-size:11px; color:#92400E; margin-top:6px; background:#FFFBEB; border:1px solid #FDE68A; border-radius:6px; padding:5px 6px;">${elig.reason}</div>`;
+  if (elig.reason) return `<div style="font-size:11px; color:#92400E; margin-top:6px; background:#FFFBEB; border:1px solid #FDE68A; border-radius:6px; padding:5px 6px;">${esc(elig.reason)}</div>`;
   return '';
 }
 

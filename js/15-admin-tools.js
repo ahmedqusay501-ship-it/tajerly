@@ -736,7 +736,7 @@ function renderMerchantActions() {
   list.innerHTML = active.map(m => {
     const key = 'merchant-' + m.id;
     const revealed = revealedUsernames.has(key);
-    const usernameDisplay = m.username ? (revealed ? m.username : '•'.repeat(Math.max(6, m.username.length))) : '—';
+    const usernameDisplay = m.username ? (revealed ? esc(m.username) : '•'.repeat(Math.max(6, m.username.length))) : '—';
     const deliveryAgent = deliveryAgentForMerchant(m.id);
     const deliveryAgentLabel = deliveryAgent ? esc(deliveryAgent.name) + (deliveryAgent.companyName ? ' — ' + esc(deliveryAgent.companyName) : '') : 'بدون مندوب مخصص';
     const missingAgentForPricing = !m.ownDelivery && m.deliveryPriceSource === 'agent' && !deliveryAgent;
