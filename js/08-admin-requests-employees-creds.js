@@ -1876,6 +1876,18 @@ function renderMerchantPanel() {
         <textarea id="bio-${m.id}" placeholder="مثلاً: متجر متخصص بالملابس الرجالية، شغالين من 2022" onchange="setBio(${m.id}, this.value)">${esc(m.bio)}</textarea>
       </div>
       <div class="card">
+        <div class="card-title">شريط الإعلانات وزر البانر (اختياري)</div>
+        <div class="subtitle" style="margin-bottom:8px;">الشريط تتحرك عليه عباراتك أعلى متجرك (مثلاً: عروض مستمرة لنهاية الشهر)، والزر يظهر فوق صورة البانر ويودي الزبون للمنتجات أو لرابط تحدده — كلاهما مخفي لين تفعّله</div>
+        <label>عبارات الشريط المتحرك (كل سطر عبارة، حتى 6)</label>
+        <textarea id="ticker-text-${m.id}" placeholder="مثلاً:&#10;توصيل لكل المحافظات&#10;العروض مستمرة لنهاية الشهر" onchange="setTickerText(${m.id}, this.value)">${esc(m.theme.ticker.text)}</textarea>
+        <button type="button" class="social-visibility-btn ${m.theme.ticker.visible ? 'visible' : ''}" style="margin:6px 0 12px;" onclick="toggleTickerVisible(${m.id})">${m.theme.ticker.visible ? 'الشريط ظاهر' : 'الشريط مخفي'}</button>
+        <label>نص الزر فوق البانر</label>
+        <input id="hero-cta-label-${m.id}" maxlength="30" placeholder="مثلاً: تسوّق الآن" value="${esc(m.theme.heroCta.label)}" onchange="setHeroCtaField(${m.id}, 'label', this.value)">
+        <label>رابط الزر (اختياري — إذا تركته فاضي ينزل الزبون لقائمة المنتجات)</label>
+        <input id="hero-cta-url-${m.id}" placeholder="https://..." value="${esc(m.theme.heroCta.url)}" onchange="setHeroCtaField(${m.id}, 'url', this.value)">
+        <button type="button" class="social-visibility-btn ${m.theme.heroCta.visible ? 'visible' : ''}" style="margin-top:6px;" onclick="toggleHeroCtaVisible(${m.id})">${m.theme.heroCta.visible ? 'الزر ظاهر' : 'الزر مخفي'}</button>
+      </div>
+      <div class="card">
         <div class="card-title">روابط التواصل الاجتماعي (اختياري)</div>
         <div class="subtitle" style="margin-bottom:8px;">أضف روابط حساباتك، وتكدر تخفي أي واحد بدون ما تحذف رابطه — يظهر بصفحة متجرك بس اللي مفعّل وعنده رابط</div>
         ${SOCIAL_PLATFORMS.map(p => {

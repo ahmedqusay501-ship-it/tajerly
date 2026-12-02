@@ -285,6 +285,15 @@ function ensureMerchantTheme(m) {
     if (!m.theme.social[p.key]) m.theme.social[p.key] = { url: '', visible: true };
   });
   if (typeof m.welcomeMessage !== 'string') m.welcomeMessage = '';
+  // شريط الإعلانات المتحرك أعلى المتجر (كل سطر = عبارة) + زر الدعوة للإجراء فوق البانر.
+  // الاثنان مخفيان افتراضياً لكل التجار لين يفعّلهم التاجر بنفسه (شوف setTickerText / setHeroCtaField).
+  if (!m.theme.ticker || typeof m.theme.ticker !== 'object') m.theme.ticker = { text: '', visible: false };
+  if (typeof m.theme.ticker.text !== 'string') m.theme.ticker.text = '';
+  if (typeof m.theme.ticker.visible !== 'boolean') m.theme.ticker.visible = false;
+  if (!m.theme.heroCta || typeof m.theme.heroCta !== 'object') m.theme.heroCta = { label: '', url: '', visible: false };
+  if (typeof m.theme.heroCta.label !== 'string') m.theme.heroCta.label = '';
+  if (typeof m.theme.heroCta.url !== 'string') m.theme.heroCta.url = '';
+  if (typeof m.theme.heroCta.visible !== 'boolean') m.theme.heroCta.visible = false;
   if (typeof m.bio !== 'string') m.bio = '';
   // Store-specific terms & conditions (e.g. exchange/return policy) written by the merchant
   // themselves, separate from the platform-wide legal-modal. Defaults to hidden/empty for

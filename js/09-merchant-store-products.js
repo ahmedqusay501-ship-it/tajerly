@@ -999,6 +999,38 @@ function setWelcomeMessage(id, text) {
   saveData();
 }
 
+// ---------- شريط الإعلانات المتحرك + زر الدعوة للإجراء ----------
+function setTickerText(id, text) {
+  const m = data.merchants.find(x => x.id === id);
+  if (!m) return;
+  ensureMerchantTheme(m);
+  m.theme.ticker.text = String(text || '').split('\n').map(s => s.trim().slice(0, 140)).filter(Boolean).slice(0, 6).join('\n');
+  saveData();
+}
+function toggleTickerVisible(id) {
+  const m = data.merchants.find(x => x.id === id);
+  if (!m) return;
+  ensureMerchantTheme(m);
+  m.theme.ticker.visible = !m.theme.ticker.visible;
+  saveData();
+  renderMerchantPanel();
+}
+function setHeroCtaField(id, field, value) {
+  const m = data.merchants.find(x => x.id === id);
+  if (!m || (field !== 'label' && field !== 'url')) return;
+  ensureMerchantTheme(m);
+  m.theme.heroCta[field] = String(value || '').trim().slice(0, field === 'label' ? 30 : 500);
+  saveData();
+}
+function toggleHeroCtaVisible(id) {
+  const m = data.merchants.find(x => x.id === id);
+  if (!m) return;
+  ensureMerchantTheme(m);
+  m.theme.heroCta.visible = !m.theme.heroCta.visible;
+  saveData();
+  renderMerchantPanel();
+}
+
 function setBio(id, text) {
   const m = data.merchants.find(x => x.id === id);
   if (!m) return;

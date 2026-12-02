@@ -21,6 +21,7 @@ function updateCartFab() {
   const count = cartCount();
   fab.classList.toggle('show', onCustomerScreen && count > 0);
   badge.textContent = count > 99 ? '99+' : count;
+  if (typeof updateStoreHeaderCart === 'function') updateStoreHeaderCart();
 }
 
 // Computes the discount a coupon gives on a given subtotal — 0 if the subtotal hasn't hit

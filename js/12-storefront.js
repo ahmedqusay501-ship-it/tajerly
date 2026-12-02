@@ -305,10 +305,135 @@ setInterval(() => {
 }, 4000);
 document.addEventListener('touchstart', e => { const s = e.target.closest && e.target.closest('.store-slider'); if (s) s.dataset.touching = '1'; }, { passive: true });
 document.addEventListener('touchend', e => { document.querySelectorAll('.store-slider[data-touching="1"]').forEach(s => { setTimeout(() => { s.dataset.touching = '0'; }, 2500); }); }, { passive: true });
+// ---------- شريط الإعلانات / الهيدر / القائمة الجانبية / زر البانر ----------
+const STORE_ICONS = {
+  menu: '<svg viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  cart: '<svg viewBox="0 0 24 24" fill="none"><path d="M3 4h2.2l2.1 10.2a1.6 1.6 0 0 0 1.6 1.3h8.1a1.6 1.6 0 0 0 1.6-1.2L20.4 8H6.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.4" fill="currentColor"/><circle cx="17" cy="19" r="1.4" fill="currentColor"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+};
+
+// الشريط البني المتحرك: كل سطر عبارة، يتكرر بشكل متصل بدون فجوة
+function renderStoreTicker(m) {
+  const t = m.theme && m.theme.ticker;
+  if (!t || !t.visible) return '';
+  const items = String(t.text || '').split('\n').map(s => s.trim()).filter(Boolean);
+  if (!items.length) return '';
+  const seg = items.map(s => `<span class="store-ticker-item">${esc(s)}</span><span class="store-ticker-sep">✦</span>`).join('');
+  const chars = items.join('').length;
+  const secs = Math.max(14, Math.round(chars * 0.45));
+  return `<div class="store-ticker" aria-label="إعلانات المتجر"><div class="store-ticker-track" style="animation-duration:${secs}s">${seg.repeat(3)}${seg.repeat(3)}</div></div>`;
+}
+
+function storeCartCountFor(merchantId) {
+  return cart.length && String(cart[0].merchantId) === String(merchantId) ? cartCount() : 0;
+}
+// يحدّث عدّاد أيقونة السلة بالهيدر (يُستدعى من updateCartFab عند كل تغيير بالسلة)
+function updateStoreHeaderCart() {
+  document.querySelectorAll('.store-hdr-cart-count').forEach(el => {
+    const c = storeCartCountFor(el.dataset.mid);
+    el.textContent = c > 99 ? '99+' : c;
+    el.classList.toggle('zero', c === 0);
+  });
+}
+
+function renderStoreTopbar(m, color, logoHtml) {
+  const hasProducts = m.products.length > 0;
+  return `
+    <div class="store-topbar" id="store-topbar-${m.id}">
+      <button type="button" class="store-hdr-btn" onclick="openStoreMenu(${m.id})" aria-label="القائمة">${STORE_ICONS.menu}</button>
+      <div class="store-header store-header-in-bar">
+        ${logoHtml}
+        <div class="card-title" style="color:${color};">${esc(m.shop)} ${restaurantOpenBadgeHtml(m)}</div>
+      </div>
+      ${hasProducts ? `<button type="button" class="store-hdr-btn" onclick="toggleStoreSearch(${m.id})" aria-label="بحث">${STORE_ICONS.search}</button>` : ''}
+      <button type="button" class="store-hdr-btn store-hdr-cart" onclick="openCartModal()" aria-label="السلة">${STORE_ICONS.cart}<span class="store-hdr-cart-count${storeCartCountFor(m.id) ? '' : ' zero'}" data-mid="${m.id}">${storeCartCountFor(m.id)}</span></button>
+    </div>`;
+}
+
+function toggleStoreSearch(merchantId) {
+  const bar = document.getElementById(`store-search-bar-${merchantId}`);
+  if (!bar) return;
+  const opening = bar.classList.contains('is-collapsed');
+  bar.classList.toggle('is-collapsed', !opening);
+  const input = document.getElementById(`store-search-${merchantId}`);
+  if (opening && input) setTimeout(() => input.focus(), 50);
+}
+
+function scrollToStoreProducts(merchantId) {
+  const el = document.getElementById(`store-products-area-${merchantId}`);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function openStoreMenu(merchantId) {
+  const el = document.getElementById(`store-menu-${merchantId}`);
+  if (el) el.classList.add('show');
+}
+function closeStoreMenu(merchantId) {
+  const el = document.getElementById(`store-menu-${merchantId}`);
+  if (el) el.classList.remove('show');
+}
+function storeMenuGoCategory(merchantId, catId) {
+  closeStoreMenu(merchantId);
+  setStoreFilterCategory(merchantId, catId);
+  setTimeout(() => scrollToStoreProducts(merchantId), 60);
+}
+function storeMenuGoTop(merchantId) {
+  closeStoreMenu(merchantId);
+  const el = document.getElementById(`store-topbar-${merchantId}`);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function storeMenuAction(merchantId, fn) {
+  closeStoreMenu(merchantId);
+  setTimeout(fn, 120);
+}
+
+function renderStoreMenu(m, color, visibleSocials) {
+  const cats = m.categories || [];
+  const hasTerms = m.theme.customTerms && m.theme.customTerms.visible && m.theme.customTerms.text;
+  return `
+    <div class="store-menu" id="store-menu-${m.id}">
+      <div class="store-menu-backdrop" onclick="closeStoreMenu(${m.id})"></div>
+      <aside class="store-menu-panel" role="dialog" aria-label="قائمة المتجر">
+        <div class="store-menu-head">
+          <span class="store-menu-title" style="color:${color};">${esc(m.shop)}</span>
+          <button type="button" class="store-hdr-btn" onclick="closeStoreMenu(${m.id})" aria-label="إغلاق">${STORE_ICONS.close}</button>
+        </div>
+        <button type="button" class="store-menu-item" onclick="storeMenuGoTop(${m.id})">🏠 الرئيسية</button>
+        ${cats.length ? `
+          <div class="store-menu-section">الأقسام</div>
+          <button type="button" class="store-menu-item" onclick="storeMenuGoCategory(${m.id}, 'all')">🛍 كل المنتجات</button>
+          ${cats.map(c => `<button type="button" class="store-menu-item" onclick="storeMenuGoCategory(${m.id}, ${typeof c.id === 'number' ? c.id : jsAttr(c.id)})">${esc(c.name)}</button>`).join('')}
+        ` : ''}
+        <div class="store-menu-section">خدمات</div>
+        <button type="button" class="store-menu-item" onclick="storeMenuAction(${m.id}, openCartModal)">🛒 السلة</button>
+        <button type="button" class="store-menu-item" onclick="storeMenuAction(${m.id}, () => openOrderTrackModal(${m.id}))">📦 تتبع طلبي</button>
+        ${hasTerms ? `<button type="button" class="store-menu-item" onclick="storeMenuAction(${m.id}, () => openMerchantTermsModal(${m.id}))">📄 شروط وأحكام المتجر</button>` : ''}
+        ${visibleSocials.length ? `
+          <div class="store-menu-section">تابعنا</div>
+          ${visibleSocials.map(p => `<a class="store-menu-item" href="${esc(safeUrl(m.theme.social[p.key].url))}" target="_blank" rel="noopener">${p.label}</a>`).join('')}
+        ` : ''}
+      </aside>
+    </div>`;
+}
+
+// زر الدعوة للإجراء فوق البانر
+function renderStoreHeroCta(m) {
+  const c = m.theme && m.theme.heroCta;
+  if (!c || !c.visible || !c.label) return '';
+  return `<button type="button" class="store-hero-cta" onclick="storeHeroCtaClick(${m.id})">${esc(c.label)} <span aria-hidden="true">‹</span></button>`;
+}
+function storeHeroCtaClick(merchantId) {
+  const m = data.merchants.find(x => x.id === merchantId);
+  const c = m && m.theme && m.theme.heroCta;
+  if (c && c.url && safeUrl(c.url) !== '#') { window.open(safeUrl(c.url), '_blank', 'noopener'); return; }
+  scrollToStoreProducts(merchantId);
+}
+
 function renderStoreSearchBar(m) {
   const f = getStoreFilter(m.id);
   return `
-    <div class="store-search-bar">
+    <div class="store-search-bar${f.query ? '' : ' is-collapsed'}" id="store-search-bar-${m.id}">
       <input id="store-search-${m.id}" type="text" placeholder="دور عن منتج بالاسم..." value="${esc(f.query)}" oninput="onStoreSearchInput(${m.id})">
     </div>
     <div id="store-filter-chips-${m.id}">${renderStoreFilterChips(m)}</div>
@@ -726,15 +851,16 @@ function renderStorefrontInto(merchantId, content, opts) {
         <div class="subtitle" style="background:#FFF4E5; border:1px solid #F0C879; border-radius:8px; padding:8px 10px; margin-bottom:10px; color:#8A5A00;">
           هذي معاينة بس — متجرك حالياً معطّل من الأدمن وما يشوفه الزبون لين يتفعّل.
         </div>` : ''}
-      <div class="store-header">
-        ${m.theme.logo ? `<img class="store-logo" src="${imgSrc(m.theme.logo)}">` : `<div class="store-logo store-logo-default" style="background:${color};">${esc((m.shop||'م').trim().charAt(0))}</div>`}
-        <div class="card-title" style="color:${color};">${esc(m.shop)} ${restaurantOpenBadgeHtml(m)}</div>
-      </div>
+      ${renderStoreTicker(m)}
+      ${renderStoreTopbar(m, color, m.theme.logo ? `<img class="store-logo" src="${imgSrc(m.theme.logo)}">` : `<div class="store-logo store-logo-default" style="background:${color};">${esc((m.shop||'م').trim().charAt(0))}</div>`)}
       ${m.products.length > 0 ? renderStoreSearchBar(m) : ''}
+      <div class="store-hero">
       ${renderStoreBannerSlider(m, color) || (m.theme.banner ? `<img class="store-banner" src="${imgSrc(m.theme.banner)}">` : `
         <div class="store-banner store-banner-default" style="background:linear-gradient(120deg, ${color}, ${color}CC), url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%22120%22%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%221.6%22 fill=%22white%22 fill-opacity=%220.35%22/%3E%3Ccircle cx=%2270%22 cy=%2250%22 r=%221.6%22 fill=%22white%22 fill-opacity=%220.35%22/%3E%3Ccircle cx=%22100%22 cy=%2290%22 r=%221.6%22 fill=%22white%22 fill-opacity=%220.35%22/%3E%3Ccircle cx=%2240%22 cy=%22100%22 r=%221.6%22 fill=%22white%22 fill-opacity=%220.35%22/%3E%3C/svg%3E');">
           <svg class="store-banner-default-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 9l1-5h14l1 5" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><path d="M4 9a2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><path d="M5 9v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9" stroke="white" stroke-width="1.4" opacity=".85"/><path d="M9.5 19v-4a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5v4" stroke="white" stroke-width="1.4" opacity=".85"/></svg>
         </div>`)}
+      ${renderStoreHeroCta(m)}
+      </div>
       ${m.bio ? `<div class="store-bio">${esc(m.bio)}</div>` : ''}
       ${visibleSocials.length > 0 ? `
         <div class="store-social-row">
@@ -758,6 +884,7 @@ function renderStorefrontInto(merchantId, content, opts) {
       ` : ''}
       <div id="store-products-area-${m.id}">${renderStoreProducts(m, color)}</div>
     </div>
+    ${renderStoreMenu(m, color, visibleSocials)}
   `;
   updateStoreViewToggleFab();
 }
