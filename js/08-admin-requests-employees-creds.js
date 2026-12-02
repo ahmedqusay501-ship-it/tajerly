@@ -1099,7 +1099,7 @@ function renderDeliveryAgentsList() {
     const pendingCount = agentPendingCustodyOrders(a.id).length;
     const ukey = 'agent-' + a.id;
     const revealed = revealedUsernames.has(ukey);
-    const usernameDisplay = a.username ? (revealed ? a.username : '•'.repeat(Math.max(6, a.username.length))) : '—';
+    const usernameDisplay = a.username ? (revealed ? esc(a.username) : '•'.repeat(Math.max(6, a.username.length))) : '—';
     const totals = agentAllTimeTotals(a.id);
     return `<div class="list-item" style="align-items:flex-start; flex-direction:column; gap:6px;">
       <div style="width:100%;">

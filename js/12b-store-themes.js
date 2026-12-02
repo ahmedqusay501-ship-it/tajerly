@@ -261,8 +261,8 @@ function _themeCardHtml(m, t, cur) {
           </div>
           <div class="theme-pick-line" style="background:${p.ink};"></div>
         </div>
-        <div class="theme-pick-name">${t.name}${sel ? ' ✓' : ''}</div>
-        <div class="theme-pick-desc">${t.desc}</div>
+        <div class="theme-pick-name">${esc(t.name)}${sel ? ' ✓' : ''}</div>
+        <div class="theme-pick-desc">${esc(t.desc)}</div>
       </div>`;
 }
 
