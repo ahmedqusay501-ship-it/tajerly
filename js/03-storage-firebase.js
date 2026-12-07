@@ -77,7 +77,18 @@ async function initStorage() {
         const cred = await signInWithEmailAndPassword(auth, emailFor(username), password);
         return cred.user.uid;
       },
-      async signOutMain() { await authSignOut(auth); },
+      async signOutMain() {
+        // إذا الأدمن كان فعّال عنده التحقق بخطوتين: نلغي الـ claim من السيرفر قبل الخروج (best effort).
+        if (window.__adminMfaActive && auth.currentUser) {
+          try { await httpsCallable(functionsApi, 'adminMfaLogout')({}); } catch (e) { /* ما نمنع الخروج */ }
+        }
+        window.__adminMfaActive = false;
+        await authSignOut(auth);
+      },
+      // استدعاء دالة سيرفر (callable) بتوكن المستخدم الحالي — يستخدمها التحقق بخطوتين.
+      async callFunction(name, payload) { return httpsCallable(functionsApi, name)(payload || {}); },
+      // تحديث توكن الدخول ليحمل الـ claims الجديدة (adminMfaUntil) بعد التحقق.
+      async refreshIdToken() { if (auth.currentUser) await auth.currentUser.getIdToken(true); },
       async createAccount(username, password) {
         const cred = await createUserWithEmailAndPassword(secondaryAuth, emailFor(username), password);
         await authSignOut(secondaryAuth); // clean up the isolated session — admin's own login is untouched

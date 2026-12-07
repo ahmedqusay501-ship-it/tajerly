@@ -54,8 +54,17 @@ service cloud.firestore {
 
     // الأدمن الحقيقي = عندهم وثيقة بمجموعة admins بنفس الـ UID. هذي المجموعة ما ينكتب
     // فيها من الكود إطلاقاً (allow write: if false تحت) — تنضاف يدوياً فقط.
+    // التحقق بخطوتين للأدمن (انظر ADMIN-2FA-SETUP.md). يبقى false لحد ما تنشر دوال functions-admin-mfa
+    // وتفعّل 2FA وتجرّب الدخول بنجاح — بعدها غيّره إلى true وانشر القواعد. لو فعّلته قبلها راح ينقفل الأدمن.
+    function mfaEnforced() { return false; }
+    // الـ claim adminMfaUntil تضيفه دالة adminMfaVerify بعد رمز صحيح، وصلاحيته ساعات قليلة.
+    function adminMfaOk() {
+      return request.auth.token.get('adminMfaUntil', 0) > request.time.toMillis();
+    }
     function isAdmin() {
-      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && (!mfaEnforced() || adminMfaOk());
     }
 
     function employeeDoc() {

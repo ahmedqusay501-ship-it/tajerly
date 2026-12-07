@@ -261,7 +261,7 @@ function withBtnLoading(btn, loadingText, fn) {
   }
 }
 
-async function platformLogin() {
+async function _platformLoginCore() {
   const username = document.getElementById('login-username').value.trim();
   const password = document.getElementById('login-password').value;
   const errorBox = document.getElementById('login-error');
@@ -309,6 +309,7 @@ async function platformLogin() {
     try {
       const adminUid = await window.authApi.signInAdmin(password);
       if (await window.authApi.isRegisteredAdmin(adminUid)) {
+        if (!(await adminMfaGate(errorBox))) return; // التحقق بخطوتين قبل تحميل أي بيانات أدمن
         await fetchRemoteData(); // reload everything under the real admin identity
         try { await scrubAdminCredentialHash(); } catch (e) { /* best effort */ }
         errorBox.textContent = '';
@@ -347,6 +348,7 @@ async function platformLogin() {
         // everything under the authenticated admin identity before entering the dashboard —
         // otherwise the admin panel shows stale/empty data and "Missing or insufficient
         // permissions" errors even though the login itself succeeded.
+        if (!(await adminMfaGate(errorBox))) return; // التحقق بخطوتين (لو مفعّل) قبل تحميل بيانات الأدمن
         await fetchRemoteData();
       } catch (e) {
         if (e && e.code === 'admin-auth-password-mismatch') {
@@ -415,6 +417,27 @@ async function platformLogin() {
     return;
   }
   errorBox.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
+}
+
+// غلاف تسجيل الدخول: يقفل بعد محاولات فاشلة متكررة (يتضاعف القفل كل مرة)، ويمنع الضغط المتكرر.
+let _loginBusy = false;
+async function platformLogin() {
+  if (_loginBusy) return;
+  const errorBox = document.getElementById('login-error');
+  const username = document.getElementById('login-username').value.trim();
+  const lock = loginThrottleRemaining(username);
+  if (lock > 0) {
+    const mins = Math.floor(lock / 60000), secs = Math.ceil((lock % 60000) / 1000);
+    errorBox.textContent = 'محاولات كثيرة خاطئة — انتظر ' + (mins ? mins + ' دقيقة و ' : '') + secs + ' ثانية';
+    return;
+  }
+  _loginBusy = true;
+  try {
+    await _platformLoginCore();
+    const entered = document.getElementById('app-shell').style.display === 'block';
+    if (entered) loginThrottleClear(username);
+    else if (errorBox.textContent === 'اسم المستخدم أو كلمة المرور غير صحيحة') loginThrottleFail(username);
+  } finally { _loginBusy = false; }
 }
 
 function enterApp(role) {
