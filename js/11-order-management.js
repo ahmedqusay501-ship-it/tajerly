@@ -190,10 +190,11 @@ function deliveryStatusBadgeClass(status) {
 
 // ---------- ADMIN-CONTROLLED PER-AREA DELIVERY PRICING ----------
 // Only the admin sets these — from inside the "own delivery" modal (openOwnDeliveryModal) —
-// for any merchant they've flagged with ownDelivery. The merchant has no ability to change
-// their own delivery pricing or add areas; that's deliberate, so a merchant can't quietly
-// inflate the "delivery fee" a customer pays. See registerCustomArea() for area management,
-// which is likewise admin-only.
+// for any merchant they've flagged with ownDelivery. A merchant with ownDelivery enabled can
+// ALSO write their own prices afterwards (see renderMerchantDeliveryPricingCard below — a
+// unified price, per-governorate or per-area); the admin still controls whether ownDelivery
+// is on at all and which governorates are served. See registerCustomArea() for area
+// management, which stays admin-only.
 function renderOwnDeliveryAreaPricing() {
   const box = document.getElementById('own-delivery-area-pricing');
   if (!box) return;
@@ -1485,4 +1486,145 @@ function renderAgentOwnEmployeesPanel(agent) {
     <button class="btn" onclick="openAddAgentEmployeeModal()">إضافة موظف</button>
     <div style="margin-top:10px;">${renderAgentOwnEmployeesList(agent.id)}</div>
   `;
+}
+
+
+// ---------- تسعير توصيل المحل الخاص: التاجر يكتب أسعاره بنفسه ----------
+// يظهر فقط لتاجر فعّلت له الإدارة "التوصيل الخاص بالمحل" (m.ownDelivery). ثلاث طرق:
+//  • unified: سعر واحد لكل المناطق والمحافظات (m.ownDeliveryPrice).
+//  • governorate: سعر لكل محافظة — ينكتب كسعر لكل مناطق المحافظة.
+//  • area: سعر لكل منطقة على حدة.
+// كلها تنخزن بنفس حقول التسعير القديمة (ownDeliveryPrice + ownDeliveryAreaPrices) حتى يبقى
+// الزبون عند الدفع والتحقق السيرفري يقرؤون نفس الشي بدون أي تغيير بالـ checkout.
+// أي منطقة بدون سعر خاص تاخذ السعر الافتراضي، وخيار "أخرى" كذلك.
+const merchantDeliveryMode = {};
+function merchantDeliveryGovs(m) {
+  return (m.ownDeliveryGovernorates && m.ownDeliveryGovernorates.length) ? m.ownDeliveryGovernorates : IRAQ_GOVERNORATES;
+}
+// 'none' = ما فيه أي سعر للمحافظة، 'mixed' = أسعار مناطقها مختلفة، أو { price, days } موحد
+function merchantGovUniformEntry(m, gov) {
+  const areas = allAreasForGovernorate(gov);
+  const entries = areas.map(a => ownDeliveryAreaEntry(m.ownDeliveryAreaPrices, gov, a));
+  if (!entries.length || entries.every(e => !e)) return 'none';
+  const first = entries[0];
+  if (!first || !entries.every(e => e && e.price === first.price && e.days === first.days)) return 'mixed';
+  return first;
+}
+function merchantDeliveryModeOf(m) {
+  if (merchantDeliveryMode[m.id]) return merchantDeliveryMode[m.id];
+  const ap = m.ownDeliveryAreaPrices || {};
+  const hasAny = Object.keys(ap).some(g => ap[g] && Object.keys(ap[g]).length);
+  if (!hasAny) return 'unified';
+  const uniform = Object.keys(ap).every(g => !ap[g] || !Object.keys(ap[g]).length || merchantGovUniformEntry(m, g) !== 'mixed');
+  return uniform ? 'governorate' : 'area';
+}
+function renderMerchantDeliveryPricingCard(m) {
+  if (!m || !m.ownDelivery) return '';
+  const mode = merchantDeliveryModeOf(m);
+  const tog = (k, label) => `<span class="toggle ${mode === k ? 'selected' : ''}" onclick="setMerchantDeliveryMode(${m.id}, '${k}')">${label}</span>`;
+  return `<div class="card" id="mdp-card-${m.id}">
+    <div class="card-title">أسعار التوصيل الخاصة بمحلي</div>
+    <div class="subtitle" style="margin-bottom:8px;">انت المسؤول عن توصيل طلباتك، فاكتب هنا شكد تاخذ من الزبون على التوصيل. تكدر تحط سعر واحد لكل المناطق والمحافظات، أو سعر لكل محافظة، أو سعر لكل منطقة. أي مكان ما تحدد له سعر ياخذ السعر الافتراضي.</div>
+    <div class="toggle-group" style="margin-bottom:10px;">
+      ${tog('unified', 'سعر موحد لكل المناطق')}
+      ${tog('governorate', 'سعر لكل محافظة')}
+      ${tog('area', 'سعر لكل منطقة')}
+    </div>
+    <div id="mdp-body-${m.id}">${renderMerchantDeliveryPricingBody(m, mode)}</div>
+  </div>`;
+}
+function renderMerchantDeliveryPricingBody(m, mode) {
+  const defLabel = mode === 'unified' ? 'سعر التوصيل الموحد (د)' : 'السعر الافتراضي للأماكن اللي ما حددت لها سعر (د)';
+  const priceInput = (cls, attrs, value, ph) => `<input type="number" min="0" step="any" class="${cls}" ${attrs} style="width:100px;" placeholder="${esc(String(ph))}" value="${value === '' ? '' : esc(String(value))}">`;
+  const daysInput = (cls, attrs, value, ph) => `<input class="${cls}" ${attrs} style="width:110px;" maxlength="60" placeholder="${esc(ph)}" value="${esc(value)}">`;
+  let rows = '';
+  if (mode === 'governorate') {
+    rows = `<div class="subtitle" style="margin:10px 0 6px;">اتركه فارغ لأي محافظة تريدها بالسعر الافتراضي. الحفظ بهذا الوضع يوحّد سعر كل مناطق المحافظة.</div>` +
+      merchantDeliveryGovs(m).map(gov => {
+        const u = merchantGovUniformEntry(m, gov);
+        const price = (u && typeof u === 'object') ? u.price : '';
+        const days = (u && typeof u === 'object') ? u.days : '';
+        return `<div class="mdp-gov-row" data-gov="${esc(gov)}" style="display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+          <span style="flex:1; min-width:90px; font-size:12.5px;">${esc(gov)}${u === 'mixed' ? ' <span style="font-size:10.5px; color:var(--text-mute);">(مناطقها بأسعار مختلفة)</span>' : ''}</span>
+          ${priceInput('mdp-gov-price', '', price, m.ownDeliveryPrice || 0)}
+          ${daysInput('mdp-gov-days', '', days, 'وقت التوصيل')}
+        </div>`;
+      }).join('');
+  } else if (mode === 'area') {
+    rows = `<div class="subtitle" style="margin:10px 0 6px;">افتح المحافظة واكتب سعر كل منطقة. المنطقة الفارغة تاخذ السعر الافتراضي.</div>` +
+      merchantDeliveryGovs(m).map(gov => {
+        const areas = allAreasForGovernorate(gov);
+        if (!areas.length) return '';
+        const hasPrices = areas.some(a => ownDeliveryAreaEntry(m.ownDeliveryAreaPrices, gov, a));
+        return `<details class="card" style="padding:8px 10px; margin-bottom:6px;" ${hasPrices ? 'open' : ''}>
+          <summary style="cursor:pointer; font-size:12.5px; font-weight:700;">${esc(gov)}</summary>
+          <div style="margin-top:8px;">${areas.map(area => {
+            const e = ownDeliveryAreaEntry(m.ownDeliveryAreaPrices, gov, area);
+            return `<div class="mdp-area-row" data-gov="${esc(gov)}" data-area="${esc(area)}" style="display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+              <span style="flex:1; min-width:90px; font-size:12.5px;">${esc(area)}</span>
+              ${priceInput('mdp-area-price', '', e ? e.price : '', m.ownDeliveryPrice || 0)}
+              ${daysInput('mdp-area-days', '', e ? e.days : '', 'وقت التوصيل')}
+            </div>`;
+          }).join('')}</div>
+        </details>`;
+      }).join('');
+  }
+  return `
+    <label>${defLabel}</label>
+    <input type="number" min="0" step="any" class="mdp-default-price" value="${esc(String(m.ownDeliveryPrice || 0))}" placeholder="مثلاً: 3000">
+    <label style="margin-top:8px;">وقت التوصيل الافتراضي (اختياري)</label>
+    <input class="mdp-default-days" maxlength="60" value="${esc(m.ownDeliveryDays || '')}" placeholder="مثلاً: نفس اليوم">
+    ${rows}
+    <button class="btn small" style="margin-top:10px;" onclick="saveMerchantDeliveryPricing(${m.id})">حفظ أسعار التوصيل</button>`;
+}
+function setMerchantDeliveryMode(merchantId, mode) {
+  const m = data.merchants.find(x => x.id === merchantId);
+  if (!m || !m.ownDelivery) return;
+  merchantDeliveryMode[merchantId] = mode;
+  const card = document.getElementById(`mdp-card-${merchantId}`);
+  if (card) card.outerHTML = renderMerchantDeliveryPricingCard(m);
+}
+function saveMerchantDeliveryPricing(merchantId) {
+  const m = data.merchants.find(x => x.id === merchantId);
+  if (!m || !m.ownDelivery) { showToast('هذا الإجراء لتوصيل المحل الخاص فقط'); return; }
+  const root = document.getElementById(`mdp-body-${merchantId}`);
+  if (!root) return;
+  const mode = merchantDeliveryModeOf(m);
+  const clampPrice = v => Math.min(1000000, Math.max(0, Math.round(parseFloat(v) || 0)));
+  const cleanDays = v => String(v || '').trim().slice(0, 60);
+  const defPrice = clampPrice(root.querySelector('.mdp-default-price').value);
+  const defDays = cleanDays(root.querySelector('.mdp-default-days').value);
+
+  const shown = new Set(merchantDeliveryGovs(m));
+  // أسعار محافظات ما تنعرض هنا (خارج المحافظات المسموحة) تبقى كما هي
+  const areaPrices = {};
+  Object.keys(m.ownDeliveryAreaPrices || {}).forEach(g => { if (!shown.has(g)) areaPrices[g] = m.ownDeliveryAreaPrices[g]; });
+
+  if (mode === 'governorate') {
+    root.querySelectorAll('.mdp-gov-row').forEach(row => {
+      const gov = row.dataset.gov;
+      const priceVal = row.querySelector('.mdp-gov-price').value;
+      if (priceVal === '') return; // فارغ = السعر الافتراضي
+      const entry = { price: clampPrice(priceVal), days: cleanDays(row.querySelector('.mdp-gov-days').value) };
+      areaPrices[gov] = {};
+      allAreasForGovernorate(gov).forEach(a => { areaPrices[gov][a] = { price: entry.price, days: entry.days }; });
+    });
+  } else if (mode === 'area') {
+    root.querySelectorAll('.mdp-area-row').forEach(row => {
+      const gov = row.dataset.gov, area = row.dataset.area;
+      const priceVal = row.querySelector('.mdp-area-price').value;
+      const days = cleanDays(row.querySelector('.mdp-area-days').value);
+      if (priceVal === '' && !days) return;
+      if (!areaPrices[gov]) areaPrices[gov] = {};
+      // وقت بدون سعر → ياخذ السعر الافتراضي (مو صفر) حتى ما يصير التوصيل مجاني بالغلط
+      areaPrices[gov][area] = { price: priceVal === '' ? defPrice : clampPrice(priceVal), days };
+    });
+  } // unified: areaPrices تبقى فاضية = سعر واحد لكل مكان
+
+  m.ownDeliveryPrice = defPrice;
+  m.ownDeliveryDays = defDays;
+  m.ownDeliveryAreaPrices = areaPrices;
+  saveData();
+  showToast(mode === 'unified' ? `تم حفظ سعر توصيل موحد: ${fmtNum(defPrice)} د لكل المناطق` : 'تم حفظ أسعار التوصيل');
+  renderMerchantPanel();
 }

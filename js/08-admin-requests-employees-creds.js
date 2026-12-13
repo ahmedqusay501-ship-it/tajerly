@@ -1761,6 +1761,7 @@ function renderMerchantPanel() {
             : `<div class="subtitle" style="margin-bottom:0;">ما فيه شركة توصيل مخصصة لمتجرك حالياً — تواصل مع الإدارة.</div>`;
         })()}
       </div>` : ''}
+      ${renderMerchantDeliveryPricingCard(m)}
       <div class="card" id="own-credentials-card-${m.id}">
         <div class="card-title">بيانات حسابي (خاصة بيك انت بس)</div>
         <div class="subtitle" style="margin-bottom:8px;">هاي البيانات ما يشوفها أي تاجر ثاني — يشوفها الأدمن وانت بس</div>
@@ -2016,6 +2017,7 @@ function renderMerchantPanel() {
         <button class="btn secondary small" onclick="resetMerchantAccountingFilters(${m.id})">إعادة تعيين الفلاتر</button>
         <div class="grid3" id="macc-summary-${m.id}" style="margin-top:10px;"></div>
         <div class="grid3" id="macc-summary2-${m.id}"></div>
+        <div class="grid3" id="macc-summary3-${m.id}"></div>
         <div style="margin-top:6px;">
           <button class="btn small" onclick="exportMerchantAccountingExcel(${m.id})">تحميل تقرير Excel</button>
           <button class="btn small secondary" onclick="exportMerchantAccountingPDF(${m.id})">تحميل تقرير PDF</button>

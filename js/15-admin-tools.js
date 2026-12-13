@@ -776,6 +776,7 @@ function renderMerchantActions() {
         </select>
         <button class="btn secondary small" onclick="editMerchantFees(${m.id})">تعديل الرسوم والتوصيل</button>
         <button class="btn secondary small" onclick="exportMerchantAccountingExcel(${m.id})">تصدير حسابات</button>
+        <button class="btn small" onclick="openMerchantPaymentModal(${m.id})" title="سجّل شكد سدد التاجر من مستحقات المنصة عليه">تسديد (${(() => { const st = computeMerchantLiveStats(m.id); return st.remaining < 0 ? 'زيادة ' + fmtNum(-st.remaining) : 'متبقي ' + fmtNum(st.remaining); })()} د)</button>
         <button class="btn secondary small" onclick="openReassignMerchantAgentModal(${m.id})">نقل مندوب التوصيل</button>
         <button class="btn secondary small" onclick="openResetPasswordModal('merchant', ${m.id})">تصفير الباسورد</button>
         <button class="btn ${missingAgentForPricing ? 'danger' : 'secondary'} small" onclick="openOwnDeliveryModal(${m.id})">تعديل مصدر سعر التوصيل</button>

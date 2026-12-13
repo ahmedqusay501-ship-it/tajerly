@@ -281,10 +281,21 @@ service cloud.firestore {
           ? request.resource.data.get('deliveryPriceSource', null) == (resource.data.get('ownDelivery', false) ? 'merchant' : 'platform')
           : request.resource.data.get('deliveryPriceSource', null) == resource.data.get('deliveryPriceSource', null)) &&
         merchantFieldUnchanged('ownDelivery', false) &&
-        merchantFieldUnchanged('ownDeliveryPrice', 0) &&
-        merchantFieldUnchanged('ownDeliveryDays', '') &&
+        // [تعديل] تاجر فعّلت له الإدارة "التوصيل الخاص بالمحل" (ownDelivery == true) يكتب أسعار توصيله
+        // بنفسه: سعر موحد (ownDeliveryPrice)، وقت التوصيل (ownDeliveryDays)، وأسعار المحافظات/المناطق
+        // (ownDeliveryAreaPrices). أي تاجر ثاني يبقى مقفول عليه. يبقى بقرار الأدمن حصراً: تفعيل
+        // ownDelivery نفسه، مصدر السعر (deliveryPriceSource)، والمحافظات المسموحة (ownDeliveryGovernorates).
+        (resource.data.get('ownDelivery', false) == true
+          ? (request.resource.data.get('ownDeliveryPrice', 0) is number
+             && request.resource.data.get('ownDeliveryPrice', 0) >= 0
+             && request.resource.data.get('ownDeliveryPrice', 0) <= 1000000
+             && request.resource.data.get('ownDeliveryDays', '') is string
+             && request.resource.data.get('ownDeliveryDays', '').size() <= 60
+             && request.resource.data.get('ownDeliveryAreaPrices', {}) is map)
+          : (merchantFieldUnchanged('ownDeliveryPrice', 0) &&
+             merchantFieldUnchanged('ownDeliveryDays', '') &&
+             merchantFieldUnchanged('ownDeliveryAreaPrices', {}))) &&
         merchantFieldUnchanged('ownDeliveryGovernorates', []) &&
-        merchantFieldUnchanged('ownDeliveryAreaPrices', {}) &&
         // [أمان] سعر التوصيل الافتراضي للتاجر (shippingAmount) والسرعات المتاحة (deliverySpeeds) تدخل بإعادة حساب
         // shippingFee سيرفرياً (enforceShippingFee) — فتُقفل على التاجر. shippingAmount يُسمح بكتابته فقط لو الوثيقة
         // ما فيها قيمة أصلاً (تاجر قديم تُملأ له القيمة الافتراضية مرة وحدة بالواجهة، شوف 04-session-routing.js).

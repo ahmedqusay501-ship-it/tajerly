@@ -48,6 +48,14 @@ function renderMerchantAccounting(merchantId) {
     <div class="stat"><div class="stat-num">${fmtNum(netProfit)}</div><div class="stat-label">صافي ربحي (د)</div></div>
     <div class="stat"><div class="stat-num">${fmtNum(totalShipping)}</div><div class="stat-label">أجور توصيل زبائني (د)</div></div>
   `;
+  // حساب التسديد مع المنصة — إجمالي من أول الحساب (مو متأثر بفلتر التاريخ): مستحقات المنصة − ما سدّدته
+  const live = computeMerchantLiveStats(merchantId);
+  const summary3El = document.getElementById(`macc-summary3-${merchantId}`);
+  if (summary3El) summary3El.innerHTML = `
+    <div class="stat"><div class="stat-num">${fmtNum(live.platformDue)}</div><div class="stat-label">مستحقات المنصة عليّ (د)</div></div>
+    <div class="stat"><div class="stat-num">${fmtNum(live.paid)}</div><div class="stat-label">سدّدته للمنصة (د)</div></div>
+    <div class="stat"><div class="stat-num" style="color:${live.remaining > 0 ? '#DC2626' : '#059669'};">${fmtNum(Math.abs(live.remaining))}</div><div class="stat-label">${live.remaining < 0 ? 'زيادة عند المنصة (د)' : 'المتبقي عليّ (د)'}</div></div>
+  `;
 
   if (orders.length === 0) {
     ordersEl.innerHTML = '<div class="empty">ما فيه عمليات مطابقة للفلاتر</div>';
@@ -106,6 +114,9 @@ function exportMerchantAccountingExcel(merchantId) {
     { 'البند': 'إجمالي المستقطع للمنصة (رسوم + استقطاع القطع) (د)', 'القيمة': totalPlatformDeduction },
     { 'البند': 'إجمالي خصومات الكوبونات (د)', 'القيمة': totalCouponDiscount },
     { 'البند': 'المبلغ المستحق لي من المنصة (صافي) (د)', 'القيمة': netDue },
+    { 'البند': 'إجمالي مستحقات المنصة عليّ (من أول الحساب) (د)', 'القيمة': computeMerchantLiveStats(merchantId).platformDue },
+    { 'البند': 'المسدَّد للمنصة (د)', 'القيمة': computeMerchantLiveStats(merchantId).paid },
+    { 'البند': 'المتبقي عليّ للمنصة (د)', 'القيمة': computeMerchantLiveStats(merchantId).remaining },
     { 'البند': 'عدد زيارات متجري', 'القيمة': m.visits || 0 }
   ];
 
