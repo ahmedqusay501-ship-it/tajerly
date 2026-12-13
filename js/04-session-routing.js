@@ -68,6 +68,8 @@ function routeOnLoad() {
   }
   if (params.get('join') === '1') {
     showJoinScreen();
+    const refInput = document.getElementById('req-ref');
+    if (refInput) refInput.value = normalizeRefCode(params.get('ref'));
     return;
   }
   if (params.get('market') === '1') {

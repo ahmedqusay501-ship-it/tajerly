@@ -17,6 +17,8 @@ async function submitRequest() {
   if (!name || !shop || !phone) { showToast('عبي كل الحقول'); return; }
   if (!expectedDailyOrdersRaw) { showToast('لازم تكتب عدد الطلبات المتوقعة باليوم'); return; }
 
+  const referralCode = normalizeRefCode(document.getElementById('req-ref').value);
+
   const submitBtn = document.querySelector('#join-screen .btn');
   if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'جاري الإرسال...'; }
 
@@ -31,6 +33,7 @@ async function submitRequest() {
     type,
     description,
     expectedDailyOrders: Number(expectedDailyOrdersRaw),
+    referralCode, // كود المروّج الذي جلب المحل (فارغ إن لم يوجد)
     status: 'pending',
     username: '', password: '',
     products: [],
@@ -96,7 +99,7 @@ async function submitRequest() {
       body: JSON.stringify({
         id: String(newId), shopName: shop, ownerName: name, phone,
         governorate, area, category, type, description,
-        expectedDailyOrders: Number(expectedDailyOrdersRaw)
+        expectedDailyOrders: Number(expectedDailyOrdersRaw), referralCode
       }),
       keepalive: true
     }).catch(() => {});
@@ -105,6 +108,7 @@ async function submitRequest() {
   document.getElementById('req-name').value = '';
   document.getElementById('req-shop').value = '';
   document.getElementById('req-phone').value = '';
+  document.getElementById('req-ref').value = '';
   document.getElementById('req-description').value = '';
   document.getElementById('req-daily-orders').value = '';
   document.getElementById('req-governorate').selectedIndex = 0;
@@ -348,12 +352,14 @@ document.getElementById('confirm-yes-btn').addEventListener('click', () => {
 function renderRequests() {
   const joinChip = document.getElementById('join-link-chip');
   if (joinChip) joinChip.textContent = joinLinkUrl();
+  const refCard = document.getElementById('referral-card');
+  if (refCard) refCard.style.display = currentRole === 'admin' ? '' : 'none';
 
   const pendingList = document.getElementById('pending-list');
   const pending = data.merchants.filter(m => m.status === 'pending');
   pendingList.innerHTML = pending.length === 0 ? '<div class="empty">ما فيه طلبات حالياً</div>' : pending.map(m => `
     <div class="list-item">
-      <span>${esc(m.name)} — ${esc(m.shop)} — ${esc(m.governorate)}${m.area ? ' / ' + esc(m.area) : ''}<br><span style="color:var(--text-mute); font-size:11px;">${esc(m.phone) || '—'}${(m.expectedDailyOrders !== null && m.expectedDailyOrders !== undefined) ? ` — توقعه: ${esc(m.expectedDailyOrders)} طلب/يوم` : ''}</span>${(currentRole === 'admin' && m.description) ? `<br><span style="color:var(--text-mute); font-size:11px;">${esc(m.description)}</span>` : ''}</span>
+      <span>${esc(m.name)} — ${esc(m.shop)} — ${esc(m.governorate)}${m.area ? ' / ' + esc(m.area) : ''}<br><span style="color:var(--text-mute); font-size:11px;">${esc(m.phone) || '—'}${(m.expectedDailyOrders !== null && m.expectedDailyOrders !== undefined) ? ` — توقعه: ${esc(m.expectedDailyOrders)} طلب/يوم` : ''}</span>${m.referralCode ? `<br><span style="color:var(--text-mute); font-size:11px;">كود المروّج: ${esc(m.referralCode)}</span>` : ''}${(currentRole === 'admin' && m.description) ? `<br><span style="color:var(--text-mute); font-size:11px;">${esc(m.description)}</span>` : ''}</span>
       <span>
         <button class="btn small" onclick="approveMerchant(${m.id})">قبول</button>
         <button class="btn danger small" onclick="rejectMerchant(${m.id})">رفض</button>
@@ -1636,6 +1642,57 @@ function copyJoinLink() {
   } else {
     showToast('تعذر نسخ الرابط، انسخه يدوياً');
   }
+}
+
+// ---------- المروّجون (كود الإحالة) ----------
+function normalizeRefCode(value) {
+  return String(value || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 20);
+}
+
+function referralLinkUrl(code) {
+  return `${joinLinkUrl()}&ref=${encodeURIComponent(code)}`;
+}
+
+function copyText(text, okMessage, onDone) {
+  if (!navigator.clipboard || !navigator.clipboard.writeText) { showToast('تعذر النسخ من هذا المتصفح'); return; }
+  navigator.clipboard.writeText(text).then(
+    () => { showToast(okMessage); if (onDone) onDone(); },
+    () => showToast('تعذر النسخ')
+  );
+}
+
+function copyReferralLink() {
+  const code = normalizeRefCode(document.getElementById('referral-code-input').value);
+  if (!code) { showToast('اكتب كود المروّج بالإنكليزي، مثل AHMED01'); return; }
+  copyText(referralLinkUrl(code), 'تم نسخ رابط المروّج ' + code);
+}
+
+// صفوف بنفس ترتيب أعمدة ورقة «المحلات» (A إلى E)، مفصولة بـ Tab حتى تنلصق مباشرة
+function referralSheetRows(merchants) {
+  const pad = n => String(n).padStart(2, '0');
+  const cell = v => {
+    const s = String(v || '').replace(/[\t\r\n]+/g, ' ').trim();
+    return /^[=+\-@]/.test(s) ? "'" + s : s; // حتى ما يتنفذ كمعادلة بالشيت
+  };
+  return merchants.map(m => {
+    // رقم التاجر = وقت التسجيل بالملّي ثانية × 1000 (التجار القدامى جداً بدون تاريخ)
+    const d = m.id > 1e15 ? new Date(Math.floor(m.id / 1000)) : null;
+    const date = d ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}` : '';
+    return [date, cell(m.shop), cell(m.name), cell(m.phone), normalizeRefCode(m.referralCode)].join('\t');
+  }).join('\n');
+}
+
+function copyMerchantsForSheet(onlyNew) {
+  const KEY = 'tajerly-sheet-copied';
+  let copied = [];
+  try { copied = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { copied = []; }
+  const list = data.merchants
+    .filter(m => m.status !== 'pending' && (!onlyNew || !copied.includes(m.id)))
+    .sort((a, b) => a.id - b.id);
+  if (!list.length) { showToast(onlyNew ? 'ماكو محلات جديدة' : 'ماكو محلات'); return; }
+  copyText(referralSheetRows(list), `تم نسخ ${list.length} محل — الصقها بورقة المحلات`, () => {
+    try { localStorage.setItem(KEY, JSON.stringify([...new Set([...copied, ...list.map(m => m.id)])])); } catch (e) {}
+  });
 }
 
 let loggedInMerchantId = null;

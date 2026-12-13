@@ -335,6 +335,7 @@
     <label data-i18n="join_name_label">اسمك</label><input id="req-name" data-i18n-placeholder="join_name_placeholder" placeholder="مثلاً: احمد محمد">
     <label data-i18n="join_shop_label">اسم المحل</label><input id="req-shop" data-i18n-placeholder="join_shop_placeholder" placeholder="مثلاً: محل احمد للملابس">
     <label data-i18n="join_phone_label">رقم الهاتف</label><input id="req-phone" placeholder="07xx xxx xxxx">
+    <label>كود المروّج (اختياري)</label><input id="req-ref" maxlength="20" placeholder="مثلاً: AHMED01">
     <label data-i18n="join_governorate_label">المحافظة</label>
     <select id="req-governorate" onchange="populateAreaSelect('req-area', this.value)">
       <option>بغداد</option><option>البصرة</option><option>نينوى</option><option>أربيل</option>
@@ -635,6 +636,15 @@
     <div class="card-title">رابط دعوة التجار</div>
     <div class="subtitle" style="margin-bottom:8px;">انسخ هذا الرابط وارسله لأي تاجر تريد يفتح محل — راح يوديه مباشرة لصفحة تعبئة طلب الانضمام، وطلبه راح يظهر بالأسفل بانتظار موافقتك</div>
     <div class="link-chip" onclick="copyJoinLink()" id="join-link-chip"></div>
+  </div>
+
+  <div class="card" id="referral-card">
+    <div class="card-title">المروّجون</div>
+    <div class="subtitle" style="margin-bottom:8px;">اكتب كود المروّج وانسخ رابطه الخاص. زر النسخ للشيت ينسخ المحلات المقبولة حتى تلصقها بورقة «المحلات».</div>
+    <input id="referral-code-input" maxlength="20" placeholder="AHMED01">
+    <button class="btn small" onclick="copyReferralLink()">نسخ رابط المروّج</button>
+    <button class="btn small secondary" onclick="copyMerchantsForSheet(true)">نسخ المحلات الجديدة للشيت</button>
+    <button class="btn small secondary" onclick="copyMerchantsForSheet(false)">نسخ كل المحلات</button>
   </div>
 
   <div class="card" id="pending-requests-card">
