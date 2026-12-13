@@ -805,7 +805,7 @@ function renderAccounting() {
         <span>${m ? esc(m.shop) : 'تاجر محذوف'} — ${b.count} عملية (${b.accepted} مقبولة)<br>
         <span style="color:var(--text-mute); font-size:11px;">قطع مباعة: ${b.accepted} — ملغاة: ${b.cancelledCount} — عليها عمولة: ${b.withCommissionCount} — بدون عمولة: ${b.withoutCommissionCount}</span><br>
         <span style="color:var(--text-mute); font-size:11px;">مبيعات: ${fmtNum(b.sales)} د — رسوم منصة: ${fmtNum((b.feeCustomer + b.feeMerchant))} د${b.itemDeduction ? ' — استقطاع قطع: ' + fmtNum(b.itemDeduction) + ' د' : ''}${b.couponDiscount ? ' — خصومات كوبونات: ' + fmtNum(b.couponDiscount) + ' د' : ''} — شحن: ${fmtNum(b.shipping)} د</span></span>
-        <span style="text-align:left; white-space:nowrap;">صافي مستحقاته: ${fmtNum(b.netPayout)} د${m ? `<br><span style="font-size:11px; color:var(--text-mute);">مسدَّد: ${fmtNum(merchantPaidTotal(m.id))} د</span>` : ''}</span>
+        <span style="text-align:left; white-space:nowrap;">صافي مستحقاته: ${fmtNum(b.netPayout)} د${m ? `<br><span style="font-size:11px; color:var(--text-mute);">مسدَّد: ${fmtNum(merchantPaidTotal(m.id))} د</span>` : ''}${m ? `<br><button class="btn small" style="margin-top:6px;" onclick="openMerchantPaymentModal(${m.id})">تسجيل تسديد</button>` : ''}</span>
       </div>`;
     }).join('');
   }

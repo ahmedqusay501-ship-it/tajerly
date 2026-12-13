@@ -1737,6 +1737,7 @@ function renderMerchantPanel() {
         <div class="card-title" style="margin-top:8px;">رابط متجرك الفريد — أرسله لزبائنك</div>
         <div class="link-chip" onclick="copyStoreLink(${m.id})">${storeLinkUrl(m)}</div>
         `}
+        <button class="btn small" style="margin-top:8px;" onclick="downloadStorePoster(${m.id})">تنزيل ملصق QR للمحل</button>
         ${m.status === 'active'
           ? `<button class="btn secondary small" style="margin-top:8px;" onclick="openStoreLinkInNewTab(${m.id})">فتح المتجر بصفحة جديدة</button>`
           : `<div class="subtitle" style="margin-top:8px;">الرابط اعلاه يشتغل بعد ما يفعّل الأدمن متجرك. لين هسه استخدم زر المعاينة تحت لتشوف شكل متجرك.</div>`}
