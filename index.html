@@ -997,23 +997,23 @@
   </div>
 
   <div class="card">
-    <div class="card-title">٣. مناطق الشحن للزبون (سريع / بطيء)</div>
-    <div class="subtitle">حدد سعر التوصيل السريع والبطيء لكل محافظة، وحدد إذا أصلاً تريد توفر الشحن السريع أو البطيء بيها — مثلاً محافظة بعيدة توفرلها بطيء بس. الزبون يشوف بس الخيارات المتوفرة لمحافظته. لو ما حددت محافظة معينة، تنطبق عليها أسعار "باقي المحافظات"</div>
+    <div class="card-title">٣. مناطق الشحن للزبون (سوبر / عادي)</div>
+    <div class="subtitle">حدد سعر التوصيل السوبر والعادي لكل محافظة، وحدد إذا أصلاً تريد توفر الشحن السوبر أو العادي بيها — مثلاً محافظة بعيدة توفرلها عادي بس. الزبون يشوف بس الخيارات المتوفرة لمحافظته. لو ما حددت محافظة معينة، تنطبق عليها أسعار "باقي المحافظات"</div>
     <div id="zones-list"><div class="empty">ما فيه مناطق محددة بعد</div></div>
     <label>اسم المحافظة/المنطقة</label>
     <input list="gov-list" id="zone-name" placeholder="مثلاً: بغداد">
     <datalist id="gov-list"></datalist>
     <div class="row2">
-      <div><label>سعر الشحن السريع (د)</label><input type="number" id="zone-fast" placeholder="4000"></div>
-      <div><label>سعر الشحن البطيء (د)</label><input type="number" id="zone-slow" placeholder="2000"></div>
+      <div><label>سعر الشحن السوبر (د)</label><input type="number" id="zone-fast" placeholder="4000"></div>
+      <div><label>سعر الشحن العادي (د)</label><input type="number" id="zone-slow" placeholder="2000"></div>
     </div>
     <div class="row2" style="margin-top:6px;">
-      <div><label>مدة التوصيل السريع (اختياري)</label><input id="zone-fast-days" placeholder="مثلاً: يوم واحد"></div>
-      <div><label>مدة التوصيل البطيء (اختياري)</label><input id="zone-slow-days" placeholder="مثلاً: 3-5 أيام"></div>
+      <div><label>مدة التوصيل السوبر (اختياري)</label><input id="zone-fast-days" placeholder="مثلاً: يوم واحد"></div>
+      <div><label>مدة التوصيل العادي (اختياري)</label><input id="zone-slow-days" placeholder="مثلاً: 3-5 أيام"></div>
     </div>
     <div class="row2" style="margin-top:6px; align-items:center;">
-      <label style="display:flex; align-items:center; gap:6px; margin:0;"><input type="checkbox" id="zone-fast-enabled" checked style="width:auto;"> يتوفر شحن سريع بهذي المنطقة</label>
-      <label style="display:flex; align-items:center; gap:6px; margin:0;"><input type="checkbox" id="zone-slow-enabled" checked style="width:auto;"> يتوفر شحن بطيء بهذي المنطقة</label>
+      <label style="display:flex; align-items:center; gap:6px; margin:0;"><input type="checkbox" id="zone-fast-enabled" checked style="width:auto;"> يتوفر شحن سوبر بهذي المنطقة</label>
+      <label style="display:flex; align-items:center; gap:6px; margin:0;"><input type="checkbox" id="zone-slow-enabled" checked style="width:auto;"> يتوفر شحن عادي بهذي المنطقة</label>
     </div>
     <button class="btn small" onclick="addShippingZone()">إضافة / تحديث المنطقة</button>
   </div>
@@ -1070,8 +1070,8 @@
     <div class="card-title">إدارة حالة الطلبات المجهّزة</div>
     <div class="subtitle" style="margin-bottom:8px;">أي فاتورة جهّزها التاجر وسلّمها للتوصيل — تكدر تسجلها واصلة، أو غير واصلة (ترجع للتاجر يجهزها من جديد)، أو تلغيها مع كتابة السبب</div>
     <div class="toggle-group" id="shipping-speed-subnav" style="margin-bottom:12px;">
-      <div class="toggle" data-speedtab="fast" onclick="showShippingSpeedTab('fast')">توصيل سريع</div>
-      <div class="toggle" data-speedtab="slow" onclick="showShippingSpeedTab('slow')">توصيل بطيء</div>
+      <div class="toggle" data-speedtab="fast" onclick="showShippingSpeedTab('fast')">توصيل سوبر</div>
+      <div class="toggle" data-speedtab="slow" onclick="showShippingSpeedTab('slow')">توصيل عادي</div>
     </div>
     <div id="admin-shipping-control-list"><div class="empty">ما فيه طلبات مجهّزة بانتظار التوصيل حالياً</div></div>
   </div>
@@ -1224,6 +1224,31 @@
     <div class="modal-actions">
       <button class="btn secondary small" onclick="closeConfirmModal()">إلغاء</button>
       <button class="btn danger small" id="confirm-yes-btn">تأكيد</button>
+    </div>
+  </div>
+</div>
+
+<!-- تسديد تاجر — الأدمن يكتب شكد سدد التاجر من مستحقات المنصة، والمتبقي ينحسب وينقص تلقائياً -->
+<div class="modal-overlay" id="merchant-payment-modal">
+  <div class="modal-box">
+    <div class="modal-title" id="mpay-title">تسديد</div>
+    <div class="grid3" style="margin:8px 0; gap:6px;">
+      <div class="stat" style="padding:8px 4px;"><div class="stat-num" style="font-size:14px;" id="mpay-due">0</div><div class="stat-label">مستحق للمنصة (د)</div></div>
+      <div class="stat" style="padding:8px 4px;"><div class="stat-num" style="font-size:14px;" id="mpay-paid">0</div><div class="stat-label">المسدَّد (د)</div></div>
+      <div class="stat" style="padding:8px 4px;"><div class="stat-num" style="font-size:14px;" id="mpay-remaining">0</div><div class="stat-label" id="mpay-remaining-label">المتبقي عليه (د)</div></div>
+    </div>
+    <div style="text-align:right;">
+      <label>المبلغ اللي سدده التاجر (د)</label>
+      <input type="number" id="mpay-amount" min="0" step="any" placeholder="مثلاً: 25000" oninput="updateMerchantPaymentPreview()">
+      <div class="subtitle" id="mpay-preview" style="margin:4px 0 8px;"></div>
+      <label>ملاحظة (اختياري)</label>
+      <input id="mpay-note" placeholder="مثلاً: تحويل زين كاش">
+      <div class="card-title" style="font-size:13px; margin-top:12px;">سجل التسديدات</div>
+      <div id="mpay-history" style="max-height:180px; overflow-y:auto;"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn secondary small" onclick="closeMerchantPaymentModal()">إغلاق</button>
+      <button class="btn small" id="mpay-confirm-btn" onclick="submitMerchantPayment()">تأكيد التسديد</button>
     </div>
   </div>
 </div>
@@ -1705,7 +1730,7 @@
          منطقة هنا هو نفسه تصريح التوصيل لها؛ عدم وجودها = غير مسموح لهذا المندوب. -->
     <div id="agent-zones-section" style="display:none; margin-top:12px; border-top:1px solid var(--border); padding-top:10px;">
       <label>مناطق التوصيل المسموحة لهذا المندوب وأسعارها</label>
-      <div class="subtitle" style="margin-bottom:6px;">فقط المحافظات/المناطق المضافة هنا مسموح لهذا المندوب يوصل لها. حدد نوع التوصيل المتوفر (سريع/بطيء/الاثنين) وسعره والوقت المتوقع.</div>
+      <div class="subtitle" style="margin-bottom:6px;">فقط المحافظات/المناطق المضافة هنا مسموح لهذا المندوب يوصل لها. حدد نوع التوصيل المتوفر (سوبر/عادي/الاثنين) وسعره والوقت المتوقع.</div>
       <div class="row2">
         <div><label>المحافظة</label><select id="agent-zone-governorate" onchange="renderAgentZoneAreaSelect()"></select></div>
         <div><label>منطقة محددة (اختياري)</label><select id="agent-zone-area"></select></div>
@@ -1716,13 +1741,13 @@
     </div>
       <div class="row2">
         <div>
-          <label><input type="checkbox" id="agent-zone-fast-enabled" checked style="width:auto;"> توصيل سريع</label>
-          <input type="number" id="agent-zone-fast-price" placeholder="سعر السريع (د)">
+          <label><input type="checkbox" id="agent-zone-fast-enabled" checked style="width:auto;"> توصيل سوبر</label>
+          <input type="number" id="agent-zone-fast-price" placeholder="سعر السوبر (د)">
           <input id="agent-zone-fast-days" placeholder="الوقت المتوقع، مثلاً: نفس اليوم" style="margin-top:4px;">
         </div>
         <div>
-          <label><input type="checkbox" id="agent-zone-slow-enabled" checked style="width:auto;"> توصيل بطيء</label>
-          <input type="number" id="agent-zone-slow-price" placeholder="سعر البطيء (د)">
+          <label><input type="checkbox" id="agent-zone-slow-enabled" checked style="width:auto;"> توصيل عادي</label>
+          <input type="number" id="agent-zone-slow-price" placeholder="سعر العادي (د)">
           <input id="agent-zone-slow-days" placeholder="الوقت المتوقع، مثلاً: 2-3 أيام" style="margin-top:4px;">
         </div>
       </div>

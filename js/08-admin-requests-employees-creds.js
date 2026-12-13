@@ -231,8 +231,8 @@ function renderApproveFeeFields() {
   const speedToggleEl = document.getElementById('approve-delivery-speed-toggles');
   if (speedToggleEl) {
     speedToggleEl.innerHTML = `
-      <span class="toggle ${speedMode==='fast'?'selected':''}" onclick="setApproveDeliverySpeed('fast')">سريع فقط</span>
-      <span class="toggle ${speedMode==='slow'?'selected':''}" onclick="setApproveDeliverySpeed('slow')">بطيء فقط</span>
+      <span class="toggle ${speedMode==='fast'?'selected':''}" onclick="setApproveDeliverySpeed('fast')">سوبر فقط</span>
+      <span class="toggle ${speedMode==='slow'?'selected':''}" onclick="setApproveDeliverySpeed('slow')">عادي فقط</span>
       <span class="toggle ${speedMode==='both'?'selected':''}" onclick="setApproveDeliverySpeed('both')">الاثنين</span>
     `;
   }
@@ -900,7 +900,7 @@ function renderAgentZonesList() {
   if (zones.length === 0) { list.innerHTML = '<div class="empty">ما فيه مناطق توصيل مضافة لهذا المندوب بعد — بدون مناطق، يوصل بأي مكان بالأجرة الافتراضية أعلاه</div>'; return; }
   list.innerHTML = zones.map(z => `
     <div class="list-item">
-      <span>${esc(z.governorate)}${z.area ? ' — ' + esc(z.area) : ' (كل المناطق)'} — سريع: ${z.fastEnabled !== false ? fmtNum(z.fastPrice) + ' د' + (z.fastDays ? ' (' + esc(z.fastDays) + ')' : '') : 'غير متوفر'} / بطيء: ${z.slowEnabled !== false ? fmtNum(z.slowPrice) + ' د' + (z.slowDays ? ' (' + esc(z.slowDays) + ')' : '') : 'غير متوفر'}</span>
+      <span>${esc(z.governorate)}${z.area ? ' — ' + esc(z.area) : ' (كل المناطق)'} — سوبر: ${z.fastEnabled !== false ? fmtNum(z.fastPrice) + ' د' + (z.fastDays ? ' (' + esc(z.fastDays) + ')' : '') : 'غير متوفر'} / عادي: ${z.slowEnabled !== false ? fmtNum(z.slowPrice) + ' د' + (z.slowDays ? ' (' + esc(z.slowDays) + ')' : '') : 'غير متوفر'}</span>
       <span>
         <button class="btn secondary small" onclick="editAgentZone('${z.id}')">تعديل</button>
         <button class="btn danger small" onclick="deleteAgentZone('${z.id}')">حذف</button>
@@ -934,7 +934,7 @@ function addAgentZone() {
   const fastDays = document.getElementById('agent-zone-fast-days').value.trim();
   const slowDays = document.getElementById('agent-zone-slow-days').value.trim();
   if (!governorate) { showToast('اختر المحافظة'); return; }
-  if (!fastEnabled && !slowEnabled) { showToast('لازم يتوفر نوع توصيل واحد على الأقل (سريع أو بطيء)'); return; }
+  if (!fastEnabled && !slowEnabled) { showToast('لازم يتوفر نوع توصيل واحد على الأقل (سوبر أو عادي)'); return; }
   if (!a.deliveryZones) a.deliveryZones = [];
   const existing = a.deliveryZones.find(z => z.governorate === governorate && (z.area || '') === (area || ''));
   if (existing) {

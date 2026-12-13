@@ -232,6 +232,9 @@ function resetAccountingFilters() {
 // record — see the checkout code). "عدد الطلبات" = distinct customer checkouts (orderGroupId),
 // so a single customer buying 3 pieces in one checkout counts as 1 order / 3 pieces, and the
 // average pieces-per-order divides one by the other.
+function merchantPaidTotal(merchantId) {
+  return (data.merchantPayments || []).filter(p => p.merchantId === merchantId).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+}
 function computeMerchantLiveStats(merchantId) {
   const paid = data.orders.filter(o => o.merchantId === merchantId && o.status === 'accepted' && !o.cancelled);
   const sales = paid.reduce((s, o) => s + o.price, 0);
@@ -241,7 +244,10 @@ function computeMerchantLiveStats(merchantId) {
   const orderGroups = new Set(paid.map(o => o.orderGroupId || o.id));
   const ordersCount = orderGroups.size;
   const avgPieces = ordersCount > 0 ? piecesSold / ordersCount : 0;
-  return { sales, merchantDue, platformDue, piecesSold, ordersCount, avgPieces };
+  // التسديدات: المسدَّد ينقص من مستحقات المنصة → المتبقي عليه (يصير سالب لو سدد أكثر من المطلوب)
+  const paidToPlatform = merchantPaidTotal(merchantId);
+  const remaining = platformDue - paidToPlatform;
+  return { sales, merchantDue, platformDue, piecesSold, ordersCount, avgPieces, paid: paidToPlatform, remaining };
 }
 
 function accountingMerchantBreakdown(orders) {
@@ -799,7 +805,7 @@ function renderAccounting() {
         <span>${m ? esc(m.shop) : 'تاجر محذوف'} — ${b.count} عملية (${b.accepted} مقبولة)<br>
         <span style="color:var(--text-mute); font-size:11px;">قطع مباعة: ${b.accepted} — ملغاة: ${b.cancelledCount} — عليها عمولة: ${b.withCommissionCount} — بدون عمولة: ${b.withoutCommissionCount}</span><br>
         <span style="color:var(--text-mute); font-size:11px;">مبيعات: ${fmtNum(b.sales)} د — رسوم منصة: ${fmtNum((b.feeCustomer + b.feeMerchant))} د${b.itemDeduction ? ' — استقطاع قطع: ' + fmtNum(b.itemDeduction) + ' د' : ''}${b.couponDiscount ? ' — خصومات كوبونات: ' + fmtNum(b.couponDiscount) + ' د' : ''} — شحن: ${fmtNum(b.shipping)} د</span></span>
-        <span style="text-align:left; white-space:nowrap;">صافي مستحقاته: ${fmtNum(b.netPayout)} د</span>
+        <span style="text-align:left; white-space:nowrap;">صافي مستحقاته: ${fmtNum(b.netPayout)} د${m ? `<br><span style="font-size:11px; color:var(--text-mute);">مسدَّد: ${fmtNum(merchantPaidTotal(m.id))} د</span>` : ''}</span>
       </div>`;
     }).join('');
   }
@@ -967,7 +973,7 @@ function exportAccountingExcel() {
       'أجرة الشحن (د)': o.shippingFee || 0,
       'صافي مستحق التاجر (د)': o.status === 'accepted' && !o.cancelled ? (o.price - o.feeFromMerchant - (o.itemDeduction || 0) - (o.couponDiscount || 0)) : 0,
       'المحافظة': o.governorate || '',
-      'نوع الشحن': o.shippingSpeed === 'fast' ? 'سريع' : (o.shippingSpeed === 'slow' ? 'بطيء' : ''),
+      'نوع الشحن': o.shippingSpeed === 'fast' ? 'سوبر' : (o.shippingSpeed === 'slow' ? 'عادي' : ''),
       'الحالة النهائية': orderFullStatusLabel(o),
       'مين ألغى': o.cancelled ? cancelByLabel(o.cancelBy) : '',
       'سبب الإلغاء': o.cancelReason || '',
@@ -1574,4 +1580,85 @@ function exportAgentAccountingExcel(agentId) {
   const stamp = new Date().toISOString().slice(0, 10);
   XLSX.writeFile(wb, `حسابات-مندوب-${a.name}-${stamp}.xlsx`);
   showToast('تم تحميل تقرير حسابات المندوب بالتفصيل');
+}
+
+// ---------- MERCHANT PAYMENTS (زر "تسديد" بالداشبورد) ----------
+// الأدمن يكتب شكد سدد التاجر من مستحقات المنصة عليه → ينحفظ بـ data.merchantPayments وينقص من
+// "المتبقي عليه" (= مستحقات المنصة − مجموع التسديدات). ما يلمس الطلبات نفسها.
+let merchantPaymentTargetId = null;
+function openMerchantPaymentModal(merchantId) {
+  const m = data.merchants.find(x => x.id === merchantId);
+  if (!m) return;
+  merchantPaymentTargetId = merchantId;
+  document.getElementById('mpay-title').textContent = `تسديد — ${m.shop}`;
+  document.getElementById('mpay-amount').value = '';
+  document.getElementById('mpay-note').value = '';
+  renderMerchantPaymentModal();
+  document.getElementById('merchant-payment-modal').classList.add('show');
+}
+function closeMerchantPaymentModal() {
+  document.getElementById('merchant-payment-modal').classList.remove('show');
+  merchantPaymentTargetId = null;
+}
+function renderMerchantPaymentModal() {
+  const id = merchantPaymentTargetId;
+  if (id == null) return;
+  const s = computeMerchantLiveStats(id);
+  document.getElementById('mpay-due').textContent = fmtNum(s.platformDue);
+  document.getElementById('mpay-paid').textContent = fmtNum(s.paid);
+  const remEl = document.getElementById('mpay-remaining');
+  remEl.textContent = fmtNum(Math.abs(s.remaining));
+  remEl.style.color = s.remaining > 0 ? '#DC2626' : '#059669';
+  document.getElementById('mpay-remaining-label').textContent = s.remaining < 0 ? 'زيادة عند المنصة (د)' : 'المتبقي عليه (د)';
+  const list = (data.merchantPayments || []).filter(p => p.merchantId === id).slice().sort((a, b) => new Date(b.at) - new Date(a.at));
+  document.getElementById('mpay-history').innerHTML = list.length === 0
+    ? '<div class="empty">ما فيه تسديدات بعد</div>'
+    : list.map(p => `<div class="list-item" style="align-items:flex-start;">
+        <span><b>${fmtNum(p.amount)} د</b>${p.note ? ' — ' + esc(p.note) : ''}<br><span style="color:var(--text-mute); font-size:11px;">${orderDateTimeLabel(p.at)}${p.by ? ' — ' + esc(p.by) : ''}</span></span>
+        <button class="btn danger small" style="padding:4px 10px; font-size:11px;" onclick="deleteMerchantPayment('${esc(String(p.id))}')">حذف</button>
+      </div>`).join('');
+  updateMerchantPaymentPreview();
+}
+function updateMerchantPaymentPreview() {
+  const id = merchantPaymentTargetId;
+  const el = document.getElementById('mpay-preview');
+  if (id == null || !el) return;
+  const amt = parseFloat(document.getElementById('mpay-amount').value);
+  if (!(amt > 0)) { el.textContent = ''; return; }
+  const after = computeMerchantLiveStats(id).remaining - amt;
+  el.textContent = after >= 0 ? `بعد التسديد يبقى عليه: ${fmtNum(after)} د` : `بعد التسديد تصير زيادة عند المنصة: ${fmtNum(-after)} د`;
+}
+async function submitMerchantPayment() {
+  const id = merchantPaymentTargetId;
+  const m = data.merchants.find(x => x.id === id);
+  if (!m) return;
+  const amount = parseFloat(document.getElementById('mpay-amount').value);
+  if (!(amount > 0)) { showToast('اكتب مبلغ التسديد'); return; }
+  const note = document.getElementById('mpay-note').value.trim();
+  data.merchantPayments.push({
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    merchantId: id, amount, note,
+    at: new Date().toISOString(),
+    by: currentActorLabel()
+  });
+  await saveData();
+  await logAudit('تسديد تاجر', `${m.shop} — ${fmtNum(amount)} د${note ? ' — ' + note : ''}`);
+  showToast('تم تسجيل التسديد وانخصم من المتبقي');
+  document.getElementById('mpay-amount').value = '';
+  document.getElementById('mpay-note').value = '';
+  renderAll();
+  renderMerchantPaymentModal();
+}
+function deleteMerchantPayment(paymentId) {
+  const p = (data.merchantPayments || []).find(x => String(x.id) === String(paymentId));
+  if (!p) return;
+  openConfirmModal('حذف تسديد', `متأكد تريد تحذف تسديد ${fmtNum(p.amount)} د؟ راح يرجع المبلغ للمتبقي على التاجر.`, async () => {
+    data.merchantPayments = data.merchantPayments.filter(x => String(x.id) !== String(paymentId));
+    await saveData();
+    const m = data.merchants.find(x => x.id === p.merchantId);
+    await logAudit('حذف تسديد تاجر', `${m ? m.shop : p.merchantId} — ${fmtNum(p.amount)} د`);
+    showToast('تم حذف التسديد');
+    renderAll();
+    renderMerchantPaymentModal();
+  });
 }

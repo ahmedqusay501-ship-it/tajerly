@@ -80,7 +80,7 @@ function renderZonesList() {
   if (zones.length === 0) { list.innerHTML = '<div class="empty">ما فيه مناطق محددة بعد</div>'; return; }
   list.innerHTML = zones.map(z => `
     <div class="list-item">
-      <span>${esc(z.name)} — سريع: ${zoneOffersSpeed(z,'fast') ? fmtNum(z.fastPrice) + ' د' + (z.fastDays ? ' (' + esc(z.fastDays) + ')' : '') : 'غير متوفر'} / بطيء: ${zoneOffersSpeed(z,'slow') ? fmtNum(z.slowPrice) + ' د' + (z.slowDays ? ' (' + esc(z.slowDays) + ')' : '') : 'غير متوفر'}</span>
+      <span>${esc(z.name)} — سوبر: ${zoneOffersSpeed(z,'fast') ? fmtNum(z.fastPrice) + ' د' + (z.fastDays ? ' (' + esc(z.fastDays) + ')' : '') : 'غير متوفر'} / عادي: ${zoneOffersSpeed(z,'slow') ? fmtNum(z.slowPrice) + ' د' + (z.slowDays ? ' (' + esc(z.slowDays) + ')' : '') : 'غير متوفر'}</span>
       <span>
         <button class="btn secondary small" onclick="editShippingZone('${z.id}')">تعديل</button>
         <button class="btn danger small" onclick="deleteShippingZone('${z.id}')">حذف</button>
@@ -156,7 +156,7 @@ function addShippingZone() {
   const fastEnabled = fastEnabledInput.checked;
   const slowEnabled = slowEnabledInput.checked;
   if (!name) { showToast('اكتب اسم المحافظة أو المنطقة'); return; }
-  if (!fastEnabled && !slowEnabled) { showToast('لازم يتوفر نوع شحن واحد على الأقل (سريع أو بطيء)'); return; }
+  if (!fastEnabled && !slowEnabled) { showToast('لازم يتوفر نوع شحن واحد على الأقل (سوبر أو عادي)'); return; }
   const existing = data.settings.shippingZones.find(z => z.name === name);
   if (existing) {
     existing.fastPrice = fastPrice;

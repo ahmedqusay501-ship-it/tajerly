@@ -145,7 +145,7 @@ function returnOrderGroupToMerchant(groupId) {
 
 function orderCustomerLine(o) {
   if (!o.customerName) return '';
-  const speedLabel = o.shippingSpeed === 'fast' ? 'سريع' : (o.shippingSpeed === 'slow' ? 'بطيء' : '');
+  const speedLabel = o.shippingSpeed === 'fast' ? 'سوبر' : (o.shippingSpeed === 'slow' ? 'عادي' : '');
   return `<div style="font-size:11px; color:#64748B; margin-top:2px;">
     ${esc(o.customerName)} — ${esc(o.customerPhone)} — ${esc(o.customerAddress)}${o.governorate ? ' — ' + esc(o.governorate) : ''}${speedLabel ? ' — شحن ' + speedLabel : ''}
   </div>`;
@@ -878,7 +878,7 @@ function renderAdminShippingControl() {
     .filter(o => (o.deliveryStatus === 'with_shipping' || o.deliveryStatus === 'received_by_shipping' || o.deliveryStatus === 'returned') && !o.cancelled && (o.shippingSpeed || 'fast') === currentShippingSpeedTab)
     .slice().reverse();
   if (readyForDelivery.length === 0) {
-    el.innerHTML = `<div class="empty">ما فيه طلبات ${currentShippingSpeedTab === 'fast' ? 'توصيل سريع' : 'توصيل بطيء'} مجهّزة بانتظار التوصيل أو راجعة من التوصيل حالياً</div>`;
+    el.innerHTML = `<div class="empty">ما فيه طلبات ${currentShippingSpeedTab === 'fast' ? 'توصيل سوبر' : 'توصيل عادي'} مجهّزة بانتظار التوصيل أو راجعة من التوصيل حالياً</div>`;
     return;
   }
   const showAccounting = canSeeShippingAccounting();

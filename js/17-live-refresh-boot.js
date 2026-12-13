@@ -33,7 +33,8 @@ function dataFingerprint() {
   const agentAdjustments = (data.agentAdjustments || []).map(c => `${c.id}`).join(',');
   const agentPayments = (data.agentPayments || []).map(c => `${c.id}:${c.status}`).join(',') + '/' + (data.agentPaymentRequests || []).map(c => `${c.id}:${c.status}`).join(',');
   const subPayments = (data.subscriptionPayments || []).map(c => `${c.id}`).join(',');
-  return `${subPayments}|${agentPayments}|${orders}|${merchants}|${employees}|${announcements}|${supportChats}|${ledgerClosures}|${agentLedgerClosures}|${agentSettlements}|${agentCashLogs}|${agentAdjustments}`;
+  const merchantPayments = (data.merchantPayments || []).map(c => `${c.id}:${c.amount}`).join(',');
+  return `${merchantPayments}|${subPayments}|${agentPayments}|${orders}|${merchants}|${employees}|${announcements}|${supportChats}|${ledgerClosures}|${agentLedgerClosures}|${agentSettlements}|${agentCashLogs}|${agentAdjustments}`;
 }
 
 let pollInFlight = false;

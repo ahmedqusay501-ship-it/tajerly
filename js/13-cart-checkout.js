@@ -216,9 +216,9 @@ function merchantOffersSpeed(m, speed) {
 function deliverySpeedLabel(m) {
   const fast = merchantOffersSpeed(m, 'fast');
   const slow = merchantOffersSpeed(m, 'slow');
-  if (fast && slow) return 'سريع وبطيء';
-  if (fast) return 'سريع فقط';
-  if (slow) return 'بطيء فقط';
+  if (fast && slow) return 'سوبر وعادي';
+  if (fast) return 'سوبر فقط';
+  if (slow) return 'عادي فقط';
   return 'غير محدد';
 }
 function isValidIraqiPhone(phone) {
@@ -381,12 +381,12 @@ function updateCheckoutDelivery() {
     if (canFast) {
       const fastPrice = useAgentPricing ? agentQuote.fast.fee : (zone ? zone.fastPrice : null);
       const fastDays = useAgentPricing ? agentQuote.fast.days : (zone ? zone.fastDays : '');
-      speedToggles += `<span class="toggle ${checkoutSpeed==='fast'?'selected':''}" onclick="setCheckoutSpeed('fast')">سريع${fastPrice != null ? ' — ' + fmtNum(fastPrice) + ' د' : ''}${fastDays ? ' (' + esc(fastDays) + ')' : ''}</span>`;
+      speedToggles += `<span class="toggle ${checkoutSpeed==='fast'?'selected':''}" onclick="setCheckoutSpeed('fast')">سوبر${fastPrice != null ? ' — ' + fmtNum(fastPrice) + ' د' : ''}${fastDays ? ' (' + esc(fastDays) + ')' : ''}</span>`;
     }
     if (canSlow) {
       const slowPrice = useAgentPricing ? agentQuote.slow.fee : (zone ? zone.slowPrice : null);
       const slowDays = useAgentPricing ? agentQuote.slow.days : (zone ? zone.slowDays : '');
-      speedToggles += `<span class="toggle ${checkoutSpeed==='slow'?'selected':''}" onclick="setCheckoutSpeed('slow')">بطيء${slowPrice != null ? ' — ' + fmtNum(slowPrice) + ' د' : ''}${slowDays ? ' (' + esc(slowDays) + ')' : ''}</span>`;
+      speedToggles += `<span class="toggle ${checkoutSpeed==='slow'?'selected':''}" onclick="setCheckoutSpeed('slow')">عادي${slowPrice != null ? ' — ' + fmtNum(slowPrice) + ' د' : ''}${slowDays ? ' (' + esc(slowDays) + ')' : ''}</span>`;
     }
   }
   document.getElementById('co-speed-toggles').innerHTML = speedToggles;
@@ -405,7 +405,7 @@ function updateCheckoutDelivery() {
     ${deliveryUnavailable
       ? `<div class="checkout-line"><span>التوصيل</span><span style="color:var(--danger, #DC2626);">غير متوفر</span></div>
          <div style="font-size:12px; color:var(--danger, #DC2626); background:#FEF2F2; padding:8px 10px; border-radius:8px; margin-top:4px;">${esc(deliveryUnavailableReason)}</div>`
-      : !(m.ownDelivery || deliveryFee > 0) ? '' : `<div class="checkout-line"><span>${m.ownDelivery ? 'التوصيل (يتكفّل بيه المحل مباشرة)' + (ownDeliveryDaysText ? ' — ' + esc(ownDeliveryDaysText) : '') : 'التوصيل (' + (checkoutSpeed === 'fast' ? 'سريع' : 'بطيء') + (speedDaysText ? ' — ' + esc(speedDaysText) : '') + ')'}</span>${deliveryFee > 0 ? `<span>${fmtNum(deliveryFee)} د</span>` : ''}</div>`}
+      : !(m.ownDelivery || deliveryFee > 0) ? '' : `<div class="checkout-line"><span>${m.ownDelivery ? 'التوصيل (يتكفّل بيه المحل مباشرة)' + (ownDeliveryDaysText ? ' — ' + esc(ownDeliveryDaysText) : '') : 'التوصيل (' + (checkoutSpeed === 'fast' ? 'سوبر' : 'عادي') + (speedDaysText ? ' — ' + esc(speedDaysText) : '') + ')'}</span>${deliveryFee > 0 ? `<span>${fmtNum(deliveryFee)} د</span>` : ''}</div>`}
     <div class="checkout-line total"><span>الإجمالي</span><span>${fmtNum(total)} د</span></div>
     <div style="font-size:12px; color:var(--accent-dark); background:#F1F5F9; padding:8px 10px; border-radius:8px; margin-top:8px;">
       <b>الدفع عند الاستلام</b> — تدفع المبلغ نقداً لمندوب التوصيل عند وصول طلبك، ما فيه دفع إلكتروني حالياً

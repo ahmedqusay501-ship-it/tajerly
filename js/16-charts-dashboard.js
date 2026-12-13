@@ -190,6 +190,11 @@ function renderDashboard() {
           <div class="stat" style="padding:8px 4px;"><div class="stat-num" style="font-size:14px;">${fmtNum(s.platformDue)}</div><div class="stat-label">مستحقات المنصة (د)</div></div>
         </div>
         <div class="grid3" style="margin:6px 0 0; gap:6px;">
+          <div class="stat" style="padding:8px 4px;"><div class="stat-num" style="font-size:14px;">${fmtNum(s.paid)}</div><div class="stat-label">المسدَّد للمنصة (د)</div></div>
+          <div class="stat" style="padding:8px 4px;"><div class="stat-num" style="font-size:14px; color:${s.remaining > 0 ? '#DC2626' : '#059669'};">${fmtNum(s.remaining)}</div><div class="stat-label">${s.remaining < 0 ? 'زيادة عند المنصة (د)' : 'المتبقي عليه (د)'}</div></div>
+          <div class="stat" style="padding:8px 4px; display:flex; align-items:center; justify-content:center;"><button class="btn small" onclick="openMerchantPaymentModal(${m.id})">تسديد</button></div>
+        </div>
+        <div class="grid3" style="margin:6px 0 0; gap:6px;">
           <div class="stat" style="padding:8px 4px;"><div class="stat-num" style="font-size:14px;">${s.ordersCount}</div><div class="stat-label">عدد الطلبات</div></div>
           <div class="stat" style="padding:8px 4px;"><div class="stat-num" style="font-size:14px;">${s.piecesSold}</div><div class="stat-label">قطع مباعة</div></div>
           <div class="stat" style="padding:8px 4px;"><div class="stat-num" style="font-size:14px;">${s.avgPieces.toFixed(1)}</div><div class="stat-label">متوسط قطع/طلب</div></div>

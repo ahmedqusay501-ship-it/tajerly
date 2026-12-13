@@ -18,6 +18,8 @@ function exportMerchantsDirectoryPDF() {
       <td>${fmtNum(s.sales)}</td>
       <td>${fmtNum(s.merchantDue)}</td>
       <td>${fmtNum(s.platformDue)}</td>
+      <td>${fmtNum(s.paid)}</td>
+      <td>${fmtNum(s.remaining)}</td>
     </tr>`;
   }).join('');
 
@@ -38,7 +40,7 @@ function exportMerchantsDirectoryPDF() {
       <div class="sub">تاريخ الإصدار: ${new Date().toLocaleDateString('ar-IQ')} — عدد المحلات: ${list.length}. الأرقام المالية (د) محسوبة لحظياً من كل طلبات التاجر المقبولة غير الملغية.</div>
       <div class="table-scroll">
       <table>
-        <thead><tr><th>اسم المحل</th><th>اسم صاحب المحل</th><th>رقم الهاتف</th><th>وصف المتجر</th><th>الحالة</th><th>رصيد المبيعات (د)</th><th>مستحقات التاجر (د)</th><th>مستحقات المنصة (د)</th></tr></thead>
+        <thead><tr><th>اسم المحل</th><th>اسم صاحب المحل</th><th>رقم الهاتف</th><th>وصف المتجر</th><th>الحالة</th><th>رصيد المبيعات (د)</th><th>مستحقات التاجر (د)</th><th>مستحقات المنصة (د)</th><th>المسدَّد (د)</th><th>المتبقي عليه (د)</th></tr></thead>
         <tbody>${rowsHtml}</tbody>
       </table>
       </div>
@@ -52,6 +54,7 @@ function resetFinancials(type) {
   openConfirmModal('تصفير الأرصدة', 'متأكد؟ هذا يصفر كل الأرصدة المالية ولا يمكن التراجع.', () => {
     if (type === 'merchants') {
       data.merchants.forEach(m => { m.balance = 0; m.salesCount = 0; });
+      data.merchantPayments = [];
     }
     saveData();
     showToast('تم تصفير الأرصدة');
@@ -212,6 +215,7 @@ function resetMerchantMoney(id) {
   openConfirmModal('تصفير أموال التاجر', `متأكد؟ راح يرجع رصيد "${m.shop}" وعدد عمليات البيع إلى صفر، وراح تُحذف طلباته المقبولة (المدفوعة) المرتبطة بهذا الرصيد — عشان "رصيد المبيعات" و"مستحقات التاجر" و"مستحقات المنصة" تختفي فعلياً من الداشبورد بنفس اللحظة، بدون ما تحتاج تروح لـ"تصفير أرصدة التجار" (اللي يصفر كل التجار سوا). طلباته الأخرى (قيد الانتظار/المرفوضة/الملغية) وعدد زياراته ما يتأثرون بهذا الإجراء.`, async () => {
     m.balance = 0;
     m.salesCount = 0;
+    data.merchantPayments = (data.merchantPayments || []).filter(p => p.merchantId !== id); // تسديداته تنصفّر مع حساباته
     // الطلبات المقبولة غير الملغية هي نفسها مصدر "رصيد المبيعات"/"مستحقات التاجر"/"مستحقات
     // المنصة" المحسوبة لحظياً بـ computeMerchantLiveStats() — تصفير الرصيد بس، من غير حذفها،
     // كان يخلي هذي الأرقام تبقى ظاهرة بالداشبورد وكأن التصفير ما اشتغل، وكان الحل المؤقت
@@ -293,6 +297,7 @@ function resetMerchantAccount(id) {
   openConfirmModal('تصفير حساب التاجر', `متأكد؟ راح تنمسح كل معاملات "${m.shop}" المالية وطلباته نهائياً وتختفي من الداشبورد، وراح يرجع عدد الطلبات وعدد الزيارات إلى صفر. بيانات الحساب والمنتجات تبقى محفوظة.`, async () => {
     m.balance = 0;
     m.salesCount = 0;
+    data.merchantPayments = (data.merchantPayments || []).filter(p => p.merchantId !== id);
     // عدد الطلبات نفسه يرجع صفر تلقائياً بعد حذف طلبات هذا التاجر تحت (لأنه محسوب لحظياً من
     // data.orders)، لكن الزيارات (m.visits) رقم مستقل ما يتأثر بحذف الطلبات — لازم تصفيره هنا
     // يدوياً حتى يختفي من داشبورد الأدمن ومن لوحة التاجر نفسه ("زيارات متجرك").
@@ -519,6 +524,7 @@ function exportPlatformBackupJSON() {
     agentSettlements: data.agentSettlements,
     agentCashLogs: data.agentCashLogs,
     subscriptionPayments: data.subscriptionPayments,
+    merchantPayments: data.merchantPayments,
     agentAdjustments: data.agentAdjustments,
     auditLog: data.auditLog,
     supportChats: data.supportChats,
@@ -572,6 +578,7 @@ async function confirmRestoreBackup(snapshot) {
   data.agentSettlements = snapshot.agentSettlements || [];
   data.agentCashLogs = snapshot.agentCashLogs || [];
   data.subscriptionPayments = snapshot.subscriptionPayments || [];
+  data.merchantPayments = snapshot.merchantPayments || [];
   data.agentAdjustments = snapshot.agentAdjustments || [];
   data.auditLog = snapshot.auditLog || [];
   data.supportChats = snapshot.supportChats || [];
