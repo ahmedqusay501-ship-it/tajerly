@@ -361,6 +361,8 @@
     <textarea id="req-description" rows="3" data-i18n-placeholder="join_description_placeholder" placeholder="مثلاً: نبيع ملابس رجالية تركية الصنع، أسعار متوسطة، توصيل لكل العراق"></textarea>
     <label data-i18n="join_daily_orders_label">كم طلب متوقع يجيك باليوم تقريباً؟</label>
     <input type="number" min="0" step="1" id="req-daily-orders" data-i18n-placeholder="join_daily_orders_placeholder" placeholder="مثلاً: 5">
+    <label>كود المروّج (اختياري)</label>
+    <input type="text" id="req-ref" maxlength="20" dir="ltr" placeholder="مثلاً: AHMED01" autocomplete="off">
     <div class="join-honesty-note" data-i18n="join_daily_orders_note">يرجى كتابة عدد الطلبات الحقيقية بكل شفافية، هذا الرقم يساعدنا نجهزلك الخدمة المناسبة</div>
     <button class="btn" style="width:100%;" onclick="withBtnLoading(this, t('join_submit_loading'), () => submitRequest())" data-i18n="join_submit_btn">إرسال الطلب</button>
     <div class="auth-switch"><span data-i18n="join_have_account">عندك حساب مسبقاً؟</span> <a onclick="showLoginScreen()" data-i18n="join_back_to_login">رجوع لتسجيل الدخول</a></div>
@@ -635,6 +637,19 @@
     <div class="card-title">رابط دعوة التجار</div>
     <div class="subtitle" style="margin-bottom:8px;">انسخ هذا الرابط وارسله لأي تاجر تريد يفتح محل — راح يوديه مباشرة لصفحة تعبئة طلب الانضمام، وطلبه راح يظهر بالأسفل بانتظار موافقتك</div>
     <div class="link-chip" onclick="copyJoinLink()" id="join-link-chip"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">المروّجون (إحالة التجار)</div>
+    <div class="subtitle" style="margin-bottom:8px;">حسابات المروّجين وعمولاتهم تُدار بملف Excel. من هنا: انسخ رابط إحالة لمروّج، وصدّر المحلات (مع كود من جلبها) لتنسخها للإكسل.</div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+      <input type="text" id="ref-link-code" maxlength="20" dir="ltr" placeholder="كود المروّج مثل AHMED01" style="max-width:220px; margin:0;">
+      <button class="btn small" onclick="copyReferralLink()">نسخ رابط الإحالة</button>
+    </div>
+    <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+      <button class="btn small" onclick="exportReferralsCsv()">تصدير المحلات (CSV)</button>
+      <label style="font-size:12.5px; margin:0;"><input type="checkbox" id="ref-export-only"> المُحالين من مروّجين فقط</label>
+    </div>
   </div>
 
   <div class="card" id="pending-requests-card">
@@ -2053,6 +2068,7 @@
 <script src="js/26-push.js"></script>
 <script src="js/27-store-stats.js"></script>
 <script src="js/28-admin-mfa.js"></script>
+<script src="js/29-referrals.js"></script>
 <script src="js/17-live-refresh-boot.js"></script>
 </body>
 </html>

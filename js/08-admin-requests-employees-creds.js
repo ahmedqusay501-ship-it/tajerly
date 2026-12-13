@@ -14,6 +14,7 @@ async function submitRequest() {
   const type = (typeSelect && typeSelect.value === 'restaurant') ? 'restaurant' : 'market';
   const description = document.getElementById('req-description').value.trim();
   const expectedDailyOrdersRaw = document.getElementById('req-daily-orders').value.trim();
+  const referrerCode = normalizeReferrerCode((document.getElementById('req-ref') || {}).value);
   if (!name || !shop || !phone) { showToast('عبي كل الحقول'); return; }
   if (!expectedDailyOrdersRaw) { showToast('لازم تكتب عدد الطلبات المتوقعة باليوم'); return; }
 
@@ -31,6 +32,7 @@ async function submitRequest() {
     type,
     description,
     expectedDailyOrders: Number(expectedDailyOrdersRaw),
+    ...(referrerCode ? { referrerCode } : {}), // من جلب هذا المحل (للعمولات بملف Excel)
     status: 'pending',
     username: '', password: '',
     products: [],
@@ -353,7 +355,7 @@ function renderRequests() {
   const pending = data.merchants.filter(m => m.status === 'pending');
   pendingList.innerHTML = pending.length === 0 ? '<div class="empty">ما فيه طلبات حالياً</div>' : pending.map(m => `
     <div class="list-item">
-      <span>${esc(m.name)} — ${esc(m.shop)} — ${esc(m.governorate)}${m.area ? ' / ' + esc(m.area) : ''}<br><span style="color:var(--text-mute); font-size:11px;">${esc(m.phone) || '—'}${(m.expectedDailyOrders !== null && m.expectedDailyOrders !== undefined) ? ` — توقعه: ${esc(m.expectedDailyOrders)} طلب/يوم` : ''}</span>${(currentRole === 'admin' && m.description) ? `<br><span style="color:var(--text-mute); font-size:11px;">${esc(m.description)}</span>` : ''}</span>
+      <span>${esc(m.name)} — ${esc(m.shop)} — ${esc(m.governorate)}${m.area ? ' / ' + esc(m.area) : ''}<br><span style="color:var(--text-mute); font-size:11px;">${esc(m.phone) || '—'}${m.referrerCode ? ' — مروّج: ' + esc(m.referrerCode) : ''}${(m.expectedDailyOrders !== null && m.expectedDailyOrders !== undefined) ? ` — توقعه: ${esc(m.expectedDailyOrders)} طلب/يوم` : ''}</span>${(currentRole === 'admin' && m.description) ? `<br><span style="color:var(--text-mute); font-size:11px;">${esc(m.description)}</span>` : ''}</span>
       <span>
         <button class="btn small" onclick="approveMerchant(${m.id})">قبول</button>
         <button class="btn danger small" onclick="rejectMerchant(${m.id})">رفض</button>

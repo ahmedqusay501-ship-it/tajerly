@@ -420,6 +420,7 @@ service cloud.firestore {
         request.resource.data.phone is string && request.resource.data.phone.size() > 0 && request.resource.data.phone.size() <= 30 &&
         request.resource.data.get('description', '') is string && request.resource.data.get('description', '').size() <= 1500 &&
         request.resource.data.get('area', '') is string && request.resource.data.get('area', '').size() <= 120 &&
+        request.resource.data.get('referrerCode', '') is string && request.resource.data.get('referrerCode', '').size() <= 20 &&
         // [أمان] id يدخل بـ onclick بلوحة الأدمن وexpectedDailyOrders يُعرض كما هو — لازم أرقاماً.
         request.resource.data.id is number &&
         (request.resource.data.get('expectedDailyOrders', null) == null || request.resource.data.get('expectedDailyOrders', null) is number) &&
