@@ -467,6 +467,7 @@ function renderPendingOrders(m) {
         <b>فاتورة الزبون${items.length > 1 ? ' — ' + items.length + ' قطع' : ''}</b>
         <div style="color:var(--text-mute); font-size:11px; margin-top:2px;">${orderDateTimeLabel(first.date)}</div>
         ${orderCustomerLine(first)}
+        ${items.some(o => (o.integrityFlags || []).length) ? `<div style="font-size:12px; color:#B91C1C; background:#FEF2F2; padding:8px; border-radius:8px; margin-top:6px;"><b>⚠️ راجع هذا الطلب قبل القبول:</b><br>${[...new Set(items.flatMap(o => o.integrityFlags || []))].map(esc).join('<br>')}</div>` : ''}
         <div style="margin-top:6px;">${itemsHtml}</div>
         <div style="font-size:11px; color:#64748B; margin-top:6px; border-top:1px dashed #EEE; padding-top:6px;">
           إجمالي الفاتورة: ${fmtNum(subtotal)} د قطع${serviceFee ? ' + ' + fmtNum(serviceFee) + ' د رسوم خدمة' : ''}${shipping ? ' + ' + fmtNum(shipping) + ' د توصيل' : ''} = <b>${fmtNum(customerTotal)} د</b>
