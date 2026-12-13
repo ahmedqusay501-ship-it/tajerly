@@ -405,7 +405,7 @@ function updateCheckoutDelivery() {
     ${deliveryUnavailable
       ? `<div class="checkout-line"><span>التوصيل</span><span style="color:var(--danger, #DC2626);">غير متوفر</span></div>
          <div style="font-size:12px; color:var(--danger, #DC2626); background:#FEF2F2; padding:8px 10px; border-radius:8px; margin-top:4px;">${esc(deliveryUnavailableReason)}</div>`
-      : `<div class="checkout-line"><span>${m.ownDelivery ? 'التوصيل (يتكفّل بيه المحل مباشرة)' + (ownDeliveryDaysText ? ' — ' + esc(ownDeliveryDaysText) : '') : 'التوصيل (' + (checkoutSpeed === 'fast' ? 'سريع' : 'بطيء') + (speedDaysText ? ' — ' + esc(speedDaysText) : '') + ')'}</span><span>${deliveryFee > 0 ? fmtNum(deliveryFee) + ' د' : 'مجاني'}</span></div>`}
+      : !(m.ownDelivery || deliveryFee > 0) ? '' : `<div class="checkout-line"><span>${m.ownDelivery ? 'التوصيل (يتكفّل بيه المحل مباشرة)' + (ownDeliveryDaysText ? ' — ' + esc(ownDeliveryDaysText) : '') : 'التوصيل (' + (checkoutSpeed === 'fast' ? 'سريع' : 'بطيء') + (speedDaysText ? ' — ' + esc(speedDaysText) : '') + ')'}</span>${deliveryFee > 0 ? `<span>${fmtNum(deliveryFee)} د</span>` : ''}</div>`}
     <div class="checkout-line total"><span>الإجمالي</span><span>${fmtNum(total)} د</span></div>
     <div style="font-size:12px; color:var(--accent-dark); background:#F1F5F9; padding:8px 10px; border-radius:8px; margin-top:8px;">
       <b>الدفع عند الاستلام</b> — تدفع المبلغ نقداً لمندوب التوصيل عند وصول طلبك، ما فيه دفع إلكتروني حالياً

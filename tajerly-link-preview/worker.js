@@ -6,7 +6,7 @@
 
 const PROJECT_ID = 'billionaire-e8b22';
 const SITE_NAME = 'تاجرلي';
-const SIGNATURE = 'تاجرلي: منصة عراقية لبناء المتاجر الإلكترونية مجاناً بدون اشتراك شهري، مع إدارة الطلبات والشحن والحسابات';
+const SIGNATURE = 'تاجرلي: منصة عراقية لبناء المتاجر الإلكترونية بشكل شبه مجاني، مع إدارة الطلبات والشحن والحسابات';
 
 const FS_QUERY_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:runQuery`;
 
