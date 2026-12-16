@@ -123,6 +123,8 @@ function exportMerchantAccountingExcel(merchantId) {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), 'ملخص حساباتي');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'تفاصيل طلباتي');
+  const myPayRows = merchantPaymentExportRows(merchantId, false);
+  if (myPayRows.length > 0) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(myPayRows), 'تسديدات التاجر');
   const stamp = new Date().toISOString().slice(0, 10);
   XLSX.writeFile(wb, `حسابات-${m.shop}-${stamp}.xlsx`);
   showToast('تم تحميل تقرير الإكسل ');
@@ -246,6 +248,30 @@ function resetAccountingFilters() {
 function merchantPaidTotal(merchantId) {
   return (data.merchantPayments || []).filter(p => p.merchantId === merchantId).reduce((s, p) => s + (Number(p.amount) || 0), 0);
 }
+// صفوف ورقة "تسديدات التاجر" بالإكسل — نفس مصدر data.merchantPayments اللي تعتمد عليه شاشة "تسديد التجار"،
+// فالملف يطابق الشاشة تماماً. كل صف = دفعة وحدة بتاريخها، ومعها المتبقي بعد كل دفعة (تراكمي).
+function merchantPaymentExportRows(merchantId, withShopColumn) {
+  const list = (data.merchantPayments || [])
+    .filter(p => merchantId == null || p.merchantId === merchantId)
+    .slice().sort((a, b) => new Date(a.at) - new Date(b.at));
+  const runningPaid = {};
+  return list.map(p => {
+    const m = data.merchants.find(x => x.id === p.merchantId);
+    runningPaid[p.merchantId] = (runningPaid[p.merchantId] || 0) + (Number(p.amount) || 0);
+    const platformDue = computeMerchantLiveStats(p.merchantId).platformDue;
+    const row = {};
+    if (withShopColumn) row['التاجر'] = m ? m.shop : 'تاجر محذوف';
+    row['التاريخ'] = new Date(p.at).toLocaleDateString('ar-IQ');
+    row['الوقت'] = new Date(p.at).toLocaleTimeString('ar-IQ');
+    row['مبلغ التسديد (د)'] = Number(p.amount) || 0;
+    row['إجمالي المسدَّد لحد هذي الدفعة (د)'] = runningPaid[p.merchantId];
+    row['المتبقي بعد الدفعة (د)'] = platformDue - runningPaid[p.merchantId];
+    row['ملاحظة'] = p.note || '';
+    row['سجّلها'] = p.by || '';
+    return row;
+  });
+}
+
 function computeMerchantLiveStats(merchantId) {
   const paid = data.orders.filter(o => o.merchantId === merchantId && o.status === 'accepted' && !o.cancelled);
   const sales = paid.reduce((s, o) => s + o.price, 0);
@@ -1043,10 +1069,23 @@ function exportAccountingExcel() {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(merchantRows), 'ملخص التجار');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ordersRows), 'تفاصيل الطلبات');
 
+  // ورقة "تسديدات التاجر": كل دفعات التجار للمنصة (من شاشة "تسديد التجار") + سطر إجمالي بكل تاجر
+  // يوضح مستحقات المنصة والمسدَّد والمتبقي. تنضاف دائماً (حتى لو فاضية) حتى تظهر بمنطقة الشيتات.
+  const payRows = merchantPaymentExportRows(null, true);
+  const payTotalsRows = data.merchants.filter(m => m.status === 'active').map(m => {
+    const st = computeMerchantLiveStats(m.id);
+    return { 'التاجر': m.shop, 'مستحقات المنصة (د)': st.platformDue, 'المسدَّد (د)': st.paid, 'المتبقي (د)': st.remaining };
+  });
+  const payWs = XLSX.utils.json_to_sheet(payRows.length ? payRows : [{ 'التاجر': 'ما فيه تسديدات بعد' }]);
+  XLSX.utils.book_append_sheet(wb, payWs, 'تسديدات التاجر');
+  XLSX.utils.sheet_add_aoa(payWs, [[], ['ملخص المتبقي لكل تاجر']], { origin: -1 });
+  XLSX.utils.sheet_add_json(payWs, payTotalsRows, { origin: -1 });
+  const usedSheetNamesPre = ['تسديدات التاجر'];
+
   // ورقة مستقلة لكل تاجر — نفس أعمدة "تفاصيل الطلبات" لكن مفلترة لهذا التاجر بس، مع
   // سطر إجمالي بالأسفل يوضح شكد المستقطع للمنصة وشكد المستحق له (نفس الفكرة الموجودة
   // بتصدير التاجر لحساباته هو، لكن من منظور الأدمن ولكل التجار دفعة وحدة).
-  const usedSheetNames = new Set(['الملخص العام', 'ملخص التجار', 'تفاصيل الطلبات']);
+  const usedSheetNames = new Set(['الملخص العام', 'ملخص التجار', 'تفاصيل الطلبات', ...usedSheetNamesPre]);
   Object.keys(byMerchant).forEach(id => {
     const m = data.merchants.find(x => String(x.id) === id);
     const merchantOrders = orders.filter(o => String(o.merchantId) === id);
