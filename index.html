@@ -960,6 +960,27 @@
   <div id="merchant-panel"></div>
 </div>
 
+<!-- ============ ADMIN ASSISTANT (AI chat — admin only, never delegable) ============ -->
+<div class="view" id="view-assistant">
+  <div class="page-head">
+    <div class="page-head-main">
+      <div class="page-head-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.94 14.34 8.5 18l-1.44-3.66L3.4 12.9l3.66-1.44L8.5 7.8l1.44 3.66 3.66 1.44z"/><path d="M18 4v4M16 6h4M18 16v4M16 18h4"/></svg></div>
+      <div>
+        <h2>المساعد الذكي</h2>
+        <div class="subtitle">اسأله عن أي شي أو أمره ينفذ داخل لوحة الأدمن — أي تعديل يطلع لك بطاقة تأكيد وما ينفذ إلا بضغطتك</div>
+      </div>
+    </div>
+  </div>
+  <div class="card as-wrap">
+    <div id="as-msgs" class="as-msgs" aria-live="polite"></div>
+    <div class="as-input">
+      <textarea id="as-input" rows="2" placeholder="اكتب سؤالك أو أمرك هنا... (Enter للإرسال، Shift+Enter سطر جديد)"></textarea>
+      <button class="btn" id="as-send">إرسال</button>
+    </div>
+    <div class="as-foot"><button class="btn small ghost" id="as-clear">محادثة جديدة</button><span>أسماء التجار ورسائل المحادثة ترسل لـ Claude (Anthropic) حتى يجاوب — كلمات المرور وبيانات الدخول ما ترسل أبداً.</span></div>
+  </div>
+</div><!-- /view-assistant -->
+
 <!-- ============ STOREFRONT PREVIEW (admin-only testing tool) ============ -->
 <div class="view" id="view-store">
   <div class="page-head">
@@ -2142,6 +2163,7 @@
 <script src="js/28-admin-mfa.js"></script>
 <script src="js/vendor/qrcode.js"></script>
 <script src="js/29-store-poster.js"></script>
+<script src="js/30-admin-assistant.js"></script>
 <script src="js/17-live-refresh-boot.js"></script>
 </body>
 </html>

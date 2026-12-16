@@ -1963,3 +1963,20 @@
 .m-danger { grid-column:1 / -1; border-color:rgba(220,38,38,.45); background:rgba(220,38,38,.06); }
 .m-danger > summary { cursor:pointer; color:var(--danger,#DC2626); margin:0; }
 .m-danger[open] > summary { margin-bottom:8px; }
+
+/* المساعد الذكي (أدمن) */
+.as-wrap { display:flex; flex-direction:column; gap:10px; }
+.as-msgs { height:min(60vh,520px); overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:4px; }
+.as-msg { max-width:88%; padding:9px 12px; border-radius:12px; font-size:13.5px; line-height:1.7; word-break:break-word; }
+.as-user { align-self:flex-start; background:rgba(16,185,129,.16); border:1px solid rgba(16,185,129,.35); }
+.as-bot { align-self:flex-end; background:rgba(148,163,184,.12); border:1px solid rgba(148,163,184,.25); }
+.as-err { align-self:center; background:rgba(220,38,38,.1); border:1px solid rgba(220,38,38,.4); color:#DC2626; }
+.as-card { align-self:stretch; max-width:100%; background:rgba(245,158,11,.1); border:1px solid rgba(245,158,11,.45); }
+.as-card-t { font-weight:800; font-size:12px; margin-bottom:4px; }
+.as-card-a { display:flex; gap:8px; margin-top:8px; }
+.as-ok { color:#059669; font-weight:700; } .as-no { opacity:.7; }
+.as-dots { opacity:.6; }
+.as-input { display:flex; gap:8px; align-items:flex-end; }
+.as-input textarea { flex:1; resize:vertical; min-height:44px; max-height:160px; }
+.as-foot { display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:11px; opacity:.75; }
+.btn.ghost { background:transparent; border:1px solid rgba(148,163,184,.5); color:inherit; }
