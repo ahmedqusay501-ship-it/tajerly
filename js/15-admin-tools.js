@@ -525,6 +525,8 @@ function exportPlatformBackupJSON() {
     agentCashLogs: data.agentCashLogs,
     subscriptionPayments: data.subscriptionPayments,
     merchantPayments: data.merchantPayments,
+    merchantSheetResetAt: data.merchantSheetResetAt,
+    merchantSheetResets: data.merchantSheetResets,
     agentAdjustments: data.agentAdjustments,
     auditLog: data.auditLog,
     supportChats: data.supportChats,
@@ -579,6 +581,8 @@ async function confirmRestoreBackup(snapshot) {
   data.agentCashLogs = snapshot.agentCashLogs || [];
   data.subscriptionPayments = snapshot.subscriptionPayments || [];
   data.merchantPayments = snapshot.merchantPayments || [];
+  data.merchantSheetResetAt = snapshot.merchantSheetResetAt || '';
+  data.merchantSheetResets = snapshot.merchantSheetResets || {};
   data.agentAdjustments = snapshot.agentAdjustments || [];
   data.auditLog = snapshot.auditLog || [];
   data.supportChats = snapshot.supportChats || [];

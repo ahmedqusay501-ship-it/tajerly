@@ -37,6 +37,7 @@ function renderMerchantPaymentsPage() {
     `<option value="${m.id}">${esc(m.shop)} — ${s.remaining < 0 ? 'زيادة ' + fmtNum(-s.remaining) : 'متبقي ' + fmtNum(s.remaining)} د</option>`).join('');
   if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
   renderMerchantPaymentsSelected();
+  renderMerchantStatement();
 }
 
 function onMerchantPaymentsPageSelect() {

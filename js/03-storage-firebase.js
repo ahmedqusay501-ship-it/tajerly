@@ -561,6 +561,10 @@ let data = {
   // يسجله الأدمن هنا فينقص من "المتبقي عليه". { id, merchantId, amount, note, at, by }.
   // يعيش بنفس وثيقة platform-settings فما يحتاج collection/rule جديد.
   merchantPayments: [],
+  // لحظة آخر "تصفير" لكشف التسديد (ISO أو فاضي) — يأثر على عمود المسدَّد بالكشف فقط، ما يمسح أي تسديد.
+  merchantSheetResetAt: '',
+  // تصفير كشف التسديد لتاجر واحد: { merchantId: ISO }
+  merchantSheetResets: {},
   // Audit trail of sensitive admin-level actions (approve/reject/delete a merchant, reset a
   // password, change admin credentials, ...). See logAudit() below. Lives in its own doc
   // ('audit-log', shared/admin-write) so it never competes with the version-conflict logic
@@ -854,6 +858,8 @@ async function fetchRemoteData() {
       data.agentCashLogs = Array.isArray(loaded.agentCashLogs) ? loaded.agentCashLogs : (data.agentCashLogs || []);
       data.subscriptionPayments = Array.isArray(loaded.subscriptionPayments) ? loaded.subscriptionPayments : (data.subscriptionPayments || []);
       data.merchantPayments = Array.isArray(loaded.merchantPayments) ? loaded.merchantPayments : (data.merchantPayments || []);
+      data.merchantSheetResetAt = typeof loaded.merchantSheetResetAt === 'string' ? loaded.merchantSheetResetAt : '';
+      data.merchantSheetResets = loaded.merchantSheetResets || {};
       data.agentAdjustments = Array.isArray(loaded.agentAdjustments) ? loaded.agentAdjustments : (data.agentAdjustments || []);
     }
   } catch (e) {

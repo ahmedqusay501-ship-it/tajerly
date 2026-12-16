@@ -855,6 +855,24 @@
   <div class="grid3" id="mp-totals"></div>
 
   <div class="card">
+    <div class="card-title">كشف التسديد</div>
+    <div class="subtitle" id="ms-period" style="margin:0 0 8px;"></div>
+    <label>عرض</label>
+    <select id="ms-filter" onchange="renderMerchantStatement()">
+      <option value="all">كل التجار</option>
+      <option value="unpaid">ما مسددين</option>
+      <option value="partial">مسددين جزئياً</option>
+      <option value="paid">مسددين</option>
+    </select>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin:10px 0;">
+      <button class="btn small" onclick="exportMerchantStatementExcel()">تنزيل Excel</button>
+      <button class="btn danger small" onclick="resetMerchantStatement()">تصفير الكل</button>
+      <button class="btn secondary small" id="ms-undo" style="display:none;" onclick="undoMerchantStatementReset()">عرض كل الفترات</button>
+    </div>
+    <div id="ms-list" style="overflow-x:auto;"></div>
+  </div>
+
+  <div class="card">
     <div class="card-title">تسجيل تسديد جديد</div>
     <label>المتجر</label>
     <select id="mp-merchant" onchange="onMerchantPaymentsPageSelect()"></select>
@@ -2114,6 +2132,7 @@
 <script src="js/20-restaurants-market.js"></script>
 <script src="js/21-agent-settlements.js"></script>
 <script src="js/21b-merchant-payments.js"></script>
+<script src="js/21c-merchant-statement.js"></script>
 <script src="js/22-subscriptions.js"></script>
 <script src="js/23-tracking.js"></script>
 <script src="js/24-faq.js"></script>
