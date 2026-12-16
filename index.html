@@ -842,6 +842,41 @@
   </div>
 </div>
 
+<!-- ============ MERCHANT PAYMENTS (تسديد التجار — الأدمن يسجل شكد سدد التاجر من مستحقات المنصة) ============ -->
+<div class="view" id="view-merchant_payments">
+  <div class="page-head">
+    <div class="page-head-main">
+      <div class="page-head-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/></svg></div>
+      <div>
+        <h2>تسديد التجار</h2>
+        <div class="subtitle">اختار المتجر واكتب المبلغ اللي سدده التاجر من مستحقات المنصة، وبعد ما تضغط "تم التسديد" ينخصم المبلغ تلقائياً من المتبقي بحساب التاجر ومن مستحقات المنصة عند التجار بحسابات الأدمن.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid3" id="mp-totals"></div>
+
+  <div class="card">
+    <div class="card-title">تسجيل تسديد جديد</div>
+    <label>المتجر</label>
+    <select id="mp-merchant" onchange="onMerchantPaymentsPageSelect()"></select>
+    <div id="mp-selected" style="margin-top:10px;"></div>
+    <div id="mp-form" style="display:none; margin-top:8px;">
+      <label>المبلغ اللي سدده التاجر (د)</label>
+      <input type="number" id="mp-amount" min="0" step="any" placeholder="مثلاً: 25000" oninput="updateMerchantPaymentsPagePreview()">
+      <div class="subtitle" id="mp-preview" style="margin:4px 0 8px;"></div>
+      <label>ملاحظة (اختياري)</label>
+      <input id="mp-note" placeholder="مثلاً: تحويل زين كاش">
+      <div style="margin-top:12px;"><button class="btn" id="mp-submit-btn" onclick="submitMerchantPaymentsPage()">تم التسديد</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title" id="mp-history-title">سجل التسديدات</div>
+    <div id="mp-history"><div class="empty">اختار متجر لعرض سجل تسديداته</div></div>
+  </div>
+</div>
+
 <!-- ============ SUBSCRIPTIONS (admin-only: monthly subscription model, countdown + profits) ============ -->
 <div class="view" id="view-subscriptions">
   <div class="page-head">
@@ -2080,6 +2115,7 @@
 <script src="js/19-general-market.js"></script>
 <script src="js/20-restaurants-market.js"></script>
 <script src="js/21-agent-settlements.js"></script>
+<script src="js/21b-merchant-payments.js"></script>
 <script src="js/22-subscriptions.js"></script>
 <script src="js/23-tracking.js"></script>
 <script src="js/24-faq.js"></script>

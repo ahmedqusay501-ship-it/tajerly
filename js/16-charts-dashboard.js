@@ -219,6 +219,7 @@ function renderAll() {
   renderEmployees();
   renderAccounting();
   renderMerchantPeriodDues();
+  renderMerchantPaymentsPage();
   renderSubscriptions();
   if (loggedInMerchantId) renderMerchantPanel();
   renderStoreSelect();
