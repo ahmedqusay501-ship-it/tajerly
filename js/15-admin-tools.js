@@ -764,7 +764,7 @@ function renderMerchantActions() {
       priceSourceBadge = `<span class="badge" style="background:#E0F2FE; color:#0369A1;">سعر المنصة — ${deliverySpeedLabel(m)}</span>`;
     }
     return `
-    <div class="list-item" style="align-items:flex-start;">
+    <div class="list-item" style="align-items:stretch; flex-direction:column; gap:10px;">
       <span>${esc(m.shop)} <span class="badge ${m.status==='active'?'active':'disabled'}">${m.status==='active'?'نشط':'معطل'}</span> <span class="badge" style="background:${m.type==='restaurant' ? '#FFF7ED' : '#EEF2FF'}; color:${m.type==='restaurant' ? '#9A3412' : '#3730A3'};">${m.type==='restaurant' ? '🍽️ مطعم' : '🛒 ماركت'}</span>${m.hiddenFromMarket ? ` <span class="badge disabled">مخفي من ${m.type==='restaurant' ? 'صفحة المطاعم' : 'السوق العام'}</span>` : ''} ${priceSourceBadge}${m.customDomain ? ` <span class="badge active">${esc(m.customDomain)}</span>` : ''}<br>
       <span style="color:var(--text-mute); font-size:11px;">
         يوزر: ${usernameDisplay}
@@ -772,7 +772,8 @@ function renderMerchantActions() {
         — باسورد: مخفية
       </span>
       <br><span style="color:var(--text-mute); font-size:11px;">مندوب/شركة التوصيل: <b>${deliveryAgentLabel}</b></span></span>
-      <span>
+      <div class="m-panel">
+        <div class="m-sec"><div class="m-sec-title">🏷️ النوع والتصنيف</div><div class="m-sec-btns">
         <select class="small" style="width:auto; display:inline-block; padding:4px 6px; font-size:11px;" onchange="setMerchantType(${m.id}, this.value)" title="نوع المتجر — يحدد فيه هذا التاجر يظهر بالسوق العام العادي أو بصفحة المطاعم المنفصلة">
           <option value="market" ${m.type !== 'restaurant' ? 'selected' : ''}>🛒 ماركت</option>
           <option value="restaurant" ${m.type === 'restaurant' ? 'selected' : ''}>🍽️ مطعم</option>
@@ -780,29 +781,37 @@ function renderMerchantActions() {
         <select class="small" style="width:auto; display:inline-block; padding:4px 6px; font-size:11px;" onchange="setMerchantCategory(${m.id}, this.value)" title="تصنيف المتجر — يظهر فيه بصفحة السوق العام">
           ${STORE_CATEGORIES.map(c => `<option value="${esc(c)}" ${m.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
         </select>
+        </div></div>
+        <div class="m-sec"><div class="m-sec-title">💰 المالية</div><div class="m-sec-btns">
         <button class="btn small" onclick="openMerchantPaymentModal(${m.id})" title="سجّل شكد سدد التاجر من مستحقات المنصة عليه">تسديد (${(() => { const st = computeMerchantLiveStats(m.id); return st.remaining < 0 ? 'زيادة ' + fmtNum(-st.remaining) : 'متبقي ' + fmtNum(st.remaining); })()} د)</button>
         <button class="btn secondary small" onclick="editMerchantFees(${m.id})">تعديل الرسوم والتوصيل</button>
-        <button class="btn ${missingAgentForPricing ? 'danger' : 'secondary'} small" onclick="openOwnDeliveryModal(${m.id})">تعديل مصدر سعر التوصيل</button>
-        <details class="m-actions" ${openMerchantActions.has('more-'+m.id) ? 'open' : ''} ontoggle="this.open ? openMerchantActions.add('more-${m.id}') : openMerchantActions.delete('more-${m.id}')">
-          <summary>خيارات أكثر</summary>
-        <button class="btn secondary small" onclick="openReassignMerchantAgentModal(${m.id})">نقل مندوب التوصيل</button>
         <button class="btn secondary small" onclick="exportMerchantAccountingExcel(${m.id})">تصدير حسابات</button>
-        <button class="btn secondary small" onclick="openResetPasswordModal('merchant', ${m.id})">تصفير الباسورد</button>
+        </div></div>
+        <div class="m-sec"><div class="m-sec-title">🚚 التوصيل</div><div class="m-sec-btns">
+        <button class="btn ${missingAgentForPricing ? 'danger' : 'secondary'} small" onclick="openOwnDeliveryModal(${m.id})">تعديل مصدر سعر التوصيل</button>
+        <button class="btn secondary small" onclick="openReassignMerchantAgentModal(${m.id})">نقل مندوب التوصيل</button>
+        </div></div>
+        <div class="m-sec"><div class="m-sec-title">🌐 ظهور المتجر والروابط</div><div class="m-sec-btns">
+        <button class="btn ${m.hiddenFromMarket ? 'warn' : 'secondary'} small" onclick="toggleMerchantMarketVisibility(${m.id})" title="يتحكم بظهور منتجات هذا التاجر بالصفحة العامة (السوق العام أو صفحة المطاعم حسب نوعه) فقط — لا يأثر على متجره الخاص">${m.hiddenFromMarket ? `إظهار بـ ${m.type === 'restaurant' ? 'صفحة المطاعم' : 'السوق العام'}` : `إخفاء من ${m.type === 'restaurant' ? 'صفحة المطاعم' : 'السوق العام'}`}</button>
         <button class="btn ${m.customDomain ? 'secondary' : 'warn'} small" onclick="openCustomDomainModal(${m.id})">${m.customDomain ? 'تعديل الدومين' : 'إضافة دومين مخصص'}</button>
         <button class="btn ${m.hideMarketLink ? 'warn' : 'secondary'} small" onclick="toggleHideMarketLink(${m.id})" title="رابط سوق تاجرلي بتذييل صفحة متجره">${m.hideMarketLink ? '👁️ إظهار رابط السوق بمتجره' : '🙈 إخفاء رابط السوق من متجره'}</button>
         <button class="btn ${m.hideRestaurantsLink ? 'warn' : 'secondary'} small" onclick="toggleHideRestaurantsLink(${m.id})" title="رابط صفحة المطاعم بتذييل صفحة متجره">${m.hideRestaurantsLink ? '👁️ إظهار رابط المطاعم بمتجره' : '🙈 إخفاء رابط المطاعم من متجره'}</button>
-        <button class="btn ${m.hiddenFromMarket ? 'warn' : 'secondary'} small" onclick="toggleMerchantMarketVisibility(${m.id})" title="يتحكم بظهور منتجات هذا التاجر بالصفحة العامة (السوق العام أو صفحة المطاعم حسب نوعه) فقط — لا يأثر على متجره الخاص">${m.hiddenFromMarket ? `إظهار بـ ${m.type === 'restaurant' ? 'صفحة المطاعم' : 'السوق العام'}` : `إخفاء من ${m.type === 'restaurant' ? 'صفحة المطاعم' : 'السوق العام'}`}</button>
-        </details>
-        <details class="m-actions" ${openMerchantActions.has('danger-'+m.id) ? 'open' : ''} ontoggle="this.open ? openMerchantActions.add('danger-${m.id}') : openMerchantActions.delete('danger-${m.id}')">
-          <summary>إيقاف وتصفير وحذف</summary>
+        </div></div>
+        <div class="m-sec"><div class="m-sec-title">🔐 الحساب والأمان</div><div class="m-sec-btns">
+        <button class="btn secondary small" onclick="openResetPasswordModal('merchant', ${m.id})">تصفير الباسورد</button>
+        </div></div>
+        <details class="m-sec m-danger" ${openMerchantActions.has('danger-'+m.id) ? 'open' : ''} ontoggle="this.open ? openMerchantActions.add('danger-${m.id}') : openMerchantActions.delete('danger-${m.id}')">
+          <summary class="m-sec-title">⚠️ منطقة الخطر (إيقاف / تصفير / حذف)</summary>
+          <div class="m-sec-btns">
         <button class="btn warn small" onclick="toggleMerchantStatus(${m.id})">${m.status==='active'?'تعطيل':'تفعيل'}</button>
         <button class="btn danger small" onclick="resetMerchantMoney(${m.id})">تصفير الأموال</button>
         <button class="btn danger small" onclick="resetMerchantOrders(${m.id})">تصفير الطلبات</button>
         <button class="btn danger small" onclick="resetMerchantVisits(${m.id})">تصفير الزيارات</button>
         <button class="btn danger small" onclick="resetMerchantAccount(${m.id})">تصفير الحساب بالكامل</button>
         <button class="btn danger small" onclick="deleteMerchant(${m.id})">حذف نهائي</button>
+          </div>
         </details>
-      </span>
+      </div>
     </div>`;
   }).join('');
 }
