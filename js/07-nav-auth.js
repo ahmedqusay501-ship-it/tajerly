@@ -19,7 +19,8 @@ const ADMIN_VIEWS = [
   {id: 'delivery_agents', labelKey: 'nav_delivery_agents'},
   {id: 'agent_accounts', labelKey: 'nav_agent_accounts'},
   {id: 'admin_tools', labelKey: 'nav_admin_tools'},
-  {id: 'assistant', labelKey: 'nav_assistant'},
+  // المساعد الذكي مخفي من القائمة (الكود موجود بالريبو): لتفعيله رجّع السطر التالي وأضف 'assistant' لمجموعة 'الرئيسية'
+  // {id: 'assistant', labelKey: 'nav_assistant'},
   {id: 'store', labelKey: 'nav_store_preview'}
 ];
 const MERCHANT_VIEWS = [{id: 'merchant', labelKey: 'nav_merchant'}];
@@ -28,7 +29,7 @@ const MERCHANT_VIEWS = [{id: 'merchant', labelKey: 'nav_merchant'}];
 // display) — buildNav() below walks these groups and pulls in whichever ADMIN_VIEWS entries
 // the current admin/admin-employee is actually allowed to see.
 const ADMIN_NAV_GROUPS = [
-  { label: 'الرئيسية', ids: ['dashboard', 'assistant'] },
+  { label: 'الرئيسية', ids: ['dashboard'] },
   { label: 'التجار والموظفين', ids: ['requests', 'employees'] },
   { label: 'الحسابات والمالية', ids: ['accounting', 'dues', 'merchant_payments', 'subscriptions'] },
   { label: 'التواصل والدعم', ids: ['announcements', 'support'] },
