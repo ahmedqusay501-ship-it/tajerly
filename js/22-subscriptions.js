@@ -47,22 +47,11 @@ function subFmtMoney(n) { return (Number(n) || 0).toLocaleString() + ' د'; }
 function renderMerchantSubscriptionBanner(m) {
   const info = subscriptionInfo(m);
   if (!info) return '';
-  const pct = Math.round(info.ratio * 100);
+  const color = info.urgent ? info.color : 'var(--text-mute)';
   return `
-    <div class="card sub-banner" style="border:1.5px solid ${info.color}; background:${info.bg};">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-        <div>
-          <div class="card-title" style="margin:0;">اشتراك المنصة</div>
-          <div class="subtitle" style="margin:2px 0 0;">${info.expired ? 'انتهى بتاريخ' : 'ينتهي بتاريخ'} ${subFmtDate(info.ends)}</div>
-        </div>
-        <div style="color:${info.color}; font-size:22px; font-weight:800;">${info.text}</div>
-      </div>
-      <div class="sub-bar"><div style="width:${pct}%; background:${info.color};"></div></div>
-      <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12.5px; margin-top:8px;">
-        <span>المبلغ المستحق للاشتراك القادم: <b style="color:${info.color};">${subFmtMoney(info.price)}</b></span>
-        <span style="color:var(--text-mute);">مدة الاشتراك ${info.total} يوم</span>
-      </div>
-      ${info.expired ? '<div style="margin-top:6px; font-size:12px; color:#991B1B; font-weight:700;">اشتراكك منتهي — تواصل مع الإدارة لتجديده</div>' : ''}
+    <div class="sub-banner" style="font-size:12px; color:${color}; margin-bottom:8px;">
+      الاشتراك: <b>${info.text}</b>، ${info.expired ? 'انتهى' : 'ينتهي'} ${subFmtDate(info.ends)}
+      ${info.urgent ? `<br>المبلغ المستحق: <b>${subFmtMoney(info.price)}</b>${info.expired ? '، تواصل مع الإدارة للتجديد' : ''}` : ''}
     </div>`;
 }
 

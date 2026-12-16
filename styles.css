@@ -1948,3 +1948,8 @@
 .store-menu-section { font-size: 11px; font-weight: 800; color: var(--text-mute); margin: 14px 4px 4px; }
 .store-menu-item { display: block; width: 100%; text-align: start; padding: 11px 10px; border: none; background: transparent; border-radius: 9px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink); text-decoration: none; cursor: pointer; }
 .store-menu-item:hover, .store-menu-item:active { background: var(--accent-soft); color: var(--accent-dark); }
+
+/* قوائم أزرار التاجر بالإجراءات الحساسة */
+.m-actions { margin-top: 6px; }
+.m-actions > summary { cursor: pointer; font-size: 12px; font-weight: 700; padding: 6px 0; }
+.m-actions > .btn { margin: 0 0 6px 6px; }

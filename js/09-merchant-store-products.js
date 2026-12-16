@@ -3,22 +3,54 @@
 // (store / orders / products / appearance / earnings / charts) instead of one long
 // page. currentMerchantDashTab persists the open section across re-renders (the panel
 // gets rebuilt often — after actions, and every 5s by the live-refresh poll).
-let currentMerchantDashTab = 'store';
+let currentMerchantDashTab = 'home';
+// التبويبات الظاهرة = مجموعات من الأقسام القديمة. الصلاحيات تبقى على مستوى القسم مثل قبل.
+const MERCHANT_TAB_GROUPS = {
+  home: ['home'], orders: ['orders'], products: ['products'],
+  accounts: ['earnings', 'charts'], mystore: ['store', 'appearance'],
+  more: ['messages', 'employees', 'faq']
+};
+function merchantTabGroup(id) {
+  return MERCHANT_TAB_GROUPS[id] ? id : (Object.keys(MERCHANT_TAB_GROUPS).find(g => MERCHANT_TAB_GROUPS[g].includes(id)) || 'home');
+}
+function merchantSectionAllowed(id) {
+  const allowed = merchantPanelAllowedTabs();
+  if (allowed === null || id === 'messages' || id === 'faq') return true;
+  if (id === 'employees') return false;
+  if (id === 'home') return ['orders', 'products', 'earnings', 'store'].some(x => allowed.includes(x));
+  return allowed.includes(id);
+}
 function showMerchantDashTab(id) {
-  currentMerchantDashTab = id;
+  currentMerchantDashTab = merchantTabGroup(id);
   applyMerchantDashTab();
-  if (id === 'messages' && loggedInMerchantId) {
+  if (currentMerchantDashTab === 'more' && loggedInMerchantId) {
     markAnnouncementsRead(loggedInMerchantId).then(() => {
       // Only re-render the badge/list, not the whole panel, so we don't yank the tab away
       const m = data.merchants.find(x => x.id === loggedInMerchantId);
       if (!m) return;
       const box = document.getElementById(`merchant-announcements-${m.id}`);
       if (box) box.innerHTML = renderMerchantAnnouncements(m);
-      document.querySelectorAll('#merchant-dash-subnav .toggle[data-mdashtab="messages"]').forEach(btn => {
-        btn.innerHTML = `${unreadAnnouncementsBadgeHtml(m)}رسائل الإدارة`;
+      document.querySelectorAll('#merchant-dash-subnav .toggle[data-mdashtab="more"]').forEach(btn => {
+        btn.innerHTML = `${unreadAnnouncementsBadgeHtml(m)}المزيد`;
       });
     });
   }
+}
+
+// ملخص سريع لأول شاشة — كل رقم يظهر بس لصاحب صلاحيته
+function merchantHomeHtml(m) {
+  const stat = (num, label, tab) => `<div class="stat" style="cursor:pointer;" onclick="showMerchantDashTab('${tab}')"><div class="stat-num">${num}</div><div class="stat-label">${label}</div></div>`;
+  const today = new Date().toDateString();
+  const todays = data.orders.filter(o => o.merchantId === m.id && !o.cancelled && new Date(o.date).toDateString() === today);
+  let stats = '';
+  if (merchantSectionAllowed('orders')) {
+    const pending = data.orders.filter(o => o.merchantId === m.id && o.status === 'pending' && !o.cancelled && (!o.cancelStage || o.cancelStage === 'none'));
+    stats += stat(groupOrders(pending).length, 'تنتظر ردك', 'orders') + stat(groupOrders(todays).length, 'طلبات اليوم', 'orders');
+  }
+  if (merchantSectionAllowed('earnings')) stats += stat(fmtNum(todays.filter(o => o.status === 'accepted').reduce((s, o) => s + o.price, 0)), 'مبيعات اليوم (د)', 'earnings');
+  if (merchantSectionAllowed('products')) stats += stat(getLowStockItems(m).length, 'تنبيهات المخزون', 'products');
+  const link = merchantSectionAllowed('store') ? `<div class="card"><div class="card-title">رابط متجرك</div><div class="link-chip" onclick="copyStoreLink(${m.id})">${storeLinkUrl(m)}</div></div>` : '';
+  return `<div class="card"><div class="card-title">${esc(m.shop)}</div><div class="grid3">${stats}</div></div>${link}`;
 }
 
 // Returns null for the real merchant (sees everything), or the array of tab ids their
@@ -30,34 +62,26 @@ function merchantPanelAllowedTabs() {
   return null;
 }
 function applyEmployeeGating() {
-  const allowed = merchantPanelAllowedTabs();
   const subnav = document.getElementById('merchant-dash-subnav');
   if (!subnav) return;
+  const open = Object.keys(MERCHANT_TAB_GROUPS).filter(g => MERCHANT_TAB_GROUPS[g].some(merchantSectionAllowed));
   subnav.querySelectorAll('.toggle').forEach(btn => {
-    const id = btn.dataset.mdashtab;
-    // 'employees' stays owner-only. 'messages' (admin announcements inbox) is shown to
-    // everyone with access to the merchant panel — it's read-only, so there's nothing an
-    // employee could misuse there, and the merchant would want their team to see it too.
-    const visible = id === 'employees' ? allowed === null : ((id === 'messages' || id === 'faq') ? true : (allowed === null || allowed.includes(id)));
-    btn.style.display = visible ? '' : 'none';
+    btn.style.display = open.includes(btn.dataset.mdashtab) ? '' : 'none';
   });
-  // If the tab that would open by default isn't one this viewer is allowed to see
-  // (permissions changed, or this is the employee's first visit), fall back to the first
-  // tab they do have access to.
-  if (allowed !== null && !allowed.includes(currentMerchantDashTab)) {
-    currentMerchantDashTab = allowed[0] || 'store';
-  }
+  // If the current tab isn't open to this viewer, fall back to the first one that is.
+  if (!open.includes(currentMerchantDashTab)) currentMerchantDashTab = open[0] || 'more';
   // Employees never see the merchant's own account credentials.
   const credCard = document.getElementById('own-credentials-card-' + (loggedInMerchantId || ''));
-  if (credCard) credCard.style.display = allowed === null ? '' : 'none';
+  if (credCard) credCard.style.display = merchantPanelAllowedTabs() === null ? '' : 'none';
 }
 function applyMerchantDashTab() {
   if (!document.getElementById('merchant-dash-subnav')) return;
+  const sections = MERCHANT_TAB_GROUPS[currentMerchantDashTab] || [];
   document.querySelectorAll('#merchant-dash-subnav .toggle').forEach(b => b.classList.toggle('selected', b.dataset.mdashtab === currentMerchantDashTab));
-  document.querySelectorAll('#merchant-panel .dash-tab').forEach(el => el.classList.toggle('active', el.dataset.mdashtabContent === currentMerchantDashTab));
+  document.querySelectorAll('#merchant-panel .dash-tab').forEach(el => el.classList.toggle('active', sections.includes(el.dataset.mdashtabContent) && merchantSectionAllowed(el.dataset.mdashtabContent)));
   // Chart.js can't size a canvas that was hidden (display:none) when it was drawn,
   // so re-render the charts now that their tab is actually visible.
-  if (currentMerchantDashTab === 'charts') {
+  if (sections.includes('charts') && merchantSectionAllowed('charts')) {
     const m = data.merchants.find(x => x.id === loggedInMerchantId);
     if (m) renderMerchantCharts(m);
   }

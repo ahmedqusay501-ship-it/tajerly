@@ -1715,16 +1715,15 @@ function renderMerchantPanel() {
       <button class="btn small ${newOrderSoundEnabled ? '' : 'secondary'}" onclick="toggleNewOrderSound()">${newOrderSoundEnabled ? '🔔 التنبيه الصوتي مفعّل' : '🔕 فعّل تنبيه الطلبات الصوتي'}</button>
     </div>
     <div class="toggle-group" id="merchant-dash-subnav">
-      <div class="toggle" data-mdashtab="store" onclick="showMerchantDashTab('store')">المتجر</div>
+      <div class="toggle" data-mdashtab="home" onclick="showMerchantDashTab('home')">الرئيسية</div>
       <div class="toggle" data-mdashtab="orders" onclick="showMerchantDashTab('orders')">الطلبات</div>
-      <div class="toggle" data-mdashtab="earnings" onclick="showMerchantDashTab('earnings')">الأرباح والحسابات</div>
       <div class="toggle" data-mdashtab="products" onclick="showMerchantDashTab('products')">${lowStockBadgeHtml(m)}المنتجات</div>
-      <div class="toggle" data-mdashtab="appearance" onclick="showMerchantDashTab('appearance')">المظهر</div>
-      <div class="toggle" data-mdashtab="charts" onclick="showMerchantDashTab('charts')">الرسوم البيانية</div>
-      <div class="toggle" data-mdashtab="messages" onclick="showMerchantDashTab('messages')">${unreadAnnouncementsBadgeHtml(m)}رسائل الإدارة</div>
-      <div class="toggle" data-mdashtab="employees" onclick="showMerchantDashTab('employees')">الموظفين</div>
-      <div class="toggle" data-mdashtab="faq" onclick="showMerchantDashTab('faq')">الأسئلة الشائعة</div>
+      <div class="toggle" data-mdashtab="accounts" onclick="showMerchantDashTab('accounts')">الحسابات</div>
+      <div class="toggle" data-mdashtab="mystore" onclick="showMerchantDashTab('mystore')">متجري</div>
+      <div class="toggle" data-mdashtab="more" onclick="showMerchantDashTab('more')">${unreadAnnouncementsBadgeHtml(m)}المزيد</div>
     </div>
+
+    <div class="dash-tab" data-mdashtab-content="home">${merchantHomeHtml(m)}</div>
 
     <div class="dash-tab" data-mdashtab-content="store">
       <div class="card">
@@ -1739,9 +1738,9 @@ function renderMerchantPanel() {
         `}
         <button class="btn small" style="margin-top:8px;" onclick="downloadStorePoster(${m.id})">تنزيل ملصق QR للمحل</button>
         ${m.status === 'active'
-          ? `<button class="btn secondary small" style="margin-top:8px;" onclick="openStoreLinkInNewTab(${m.id})">فتح المتجر بصفحة جديدة</button>`
-          : `<div class="subtitle" style="margin-top:8px;">الرابط اعلاه يشتغل بعد ما يفعّل الأدمن متجرك. لين هسه استخدم زر المعاينة تحت لتشوف شكل متجرك.</div>`}
-        <button class="btn small" style="margin-top:8px;" onclick="openMerchantPreview(${m.id})">عاين متجرك متل ما راح يشوفه الزبون</button>
+          ? `<button class="btn secondary small" style="margin-top:8px;" onclick="openStoreLinkInNewTab(${m.id})">فتح المتجر</button>`
+          : `<div class="subtitle" style="margin-top:8px;">الرابط يشتغل بعد ما يفعّل الأدمن متجرك.</div>
+        <button class="btn secondary small" style="margin-top:8px;" onclick="openMerchantPreview(${m.id})">عاين متجرك</button>`}
       </div>
       ${m.type === 'restaurant' ? `
       <div class="card">

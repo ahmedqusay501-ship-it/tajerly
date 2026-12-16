@@ -739,6 +739,8 @@ function renderDemoStoreCard() {
     : `<div style="font-size:12px; margin-bottom:8px;">متجر جاهز بمنتجات نموذجية تعرضه على التجار بالموبايل.</div>
        <button class="btn small" onclick="createDemoStore()">إنشاء المتجر التجريبي</button>`;
 }
+// حتى تبقى القوائم مفتوحة بعد التحديث التلقائي للصفحة
+const openMerchantActions = new Set();
 function renderMerchantActions() {
   renderDemoStoreCard();
   const list = document.getElementById('merchant-actions-list');
@@ -778,22 +780,28 @@ function renderMerchantActions() {
         <select class="small" style="width:auto; display:inline-block; padding:4px 6px; font-size:11px;" onchange="setMerchantCategory(${m.id}, this.value)" title="تصنيف المتجر — يظهر فيه بصفحة السوق العام">
           ${STORE_CATEGORIES.map(c => `<option value="${esc(c)}" ${m.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
         </select>
-        <button class="btn secondary small" onclick="editMerchantFees(${m.id})">تعديل الرسوم والتوصيل</button>
-        <button class="btn secondary small" onclick="exportMerchantAccountingExcel(${m.id})">تصدير حسابات</button>
         <button class="btn small" onclick="openMerchantPaymentModal(${m.id})" title="سجّل شكد سدد التاجر من مستحقات المنصة عليه">تسديد (${(() => { const st = computeMerchantLiveStats(m.id); return st.remaining < 0 ? 'زيادة ' + fmtNum(-st.remaining) : 'متبقي ' + fmtNum(st.remaining); })()} د)</button>
-        <button class="btn secondary small" onclick="openReassignMerchantAgentModal(${m.id})">نقل مندوب التوصيل</button>
-        <button class="btn secondary small" onclick="openResetPasswordModal('merchant', ${m.id})">تصفير الباسورد</button>
+        <button class="btn secondary small" onclick="editMerchantFees(${m.id})">تعديل الرسوم والتوصيل</button>
         <button class="btn ${missingAgentForPricing ? 'danger' : 'secondary'} small" onclick="openOwnDeliveryModal(${m.id})">تعديل مصدر سعر التوصيل</button>
+        <details class="m-actions" ${openMerchantActions.has('more-'+m.id) ? 'open' : ''} ontoggle="this.open ? openMerchantActions.add('more-${m.id}') : openMerchantActions.delete('more-${m.id}')">
+          <summary>خيارات أكثر</summary>
+        <button class="btn secondary small" onclick="openReassignMerchantAgentModal(${m.id})">نقل مندوب التوصيل</button>
+        <button class="btn secondary small" onclick="exportMerchantAccountingExcel(${m.id})">تصدير حسابات</button>
+        <button class="btn secondary small" onclick="openResetPasswordModal('merchant', ${m.id})">تصفير الباسورد</button>
         <button class="btn ${m.customDomain ? 'secondary' : 'warn'} small" onclick="openCustomDomainModal(${m.id})">${m.customDomain ? 'تعديل الدومين' : 'إضافة دومين مخصص'}</button>
         <button class="btn ${m.hideMarketLink ? 'warn' : 'secondary'} small" onclick="toggleHideMarketLink(${m.id})" title="رابط سوق تاجرلي بتذييل صفحة متجره">${m.hideMarketLink ? '👁️ إظهار رابط السوق بمتجره' : '🙈 إخفاء رابط السوق من متجره'}</button>
         <button class="btn ${m.hideRestaurantsLink ? 'warn' : 'secondary'} small" onclick="toggleHideRestaurantsLink(${m.id})" title="رابط صفحة المطاعم بتذييل صفحة متجره">${m.hideRestaurantsLink ? '👁️ إظهار رابط المطاعم بمتجره' : '🙈 إخفاء رابط المطاعم من متجره'}</button>
         <button class="btn ${m.hiddenFromMarket ? 'warn' : 'secondary'} small" onclick="toggleMerchantMarketVisibility(${m.id})" title="يتحكم بظهور منتجات هذا التاجر بالصفحة العامة (السوق العام أو صفحة المطاعم حسب نوعه) فقط — لا يأثر على متجره الخاص">${m.hiddenFromMarket ? `إظهار بـ ${m.type === 'restaurant' ? 'صفحة المطاعم' : 'السوق العام'}` : `إخفاء من ${m.type === 'restaurant' ? 'صفحة المطاعم' : 'السوق العام'}`}</button>
+        </details>
+        <details class="m-actions" ${openMerchantActions.has('danger-'+m.id) ? 'open' : ''} ontoggle="this.open ? openMerchantActions.add('danger-${m.id}') : openMerchantActions.delete('danger-${m.id}')">
+          <summary>إيقاف وتصفير وحذف</summary>
         <button class="btn warn small" onclick="toggleMerchantStatus(${m.id})">${m.status==='active'?'تعطيل':'تفعيل'}</button>
         <button class="btn danger small" onclick="resetMerchantMoney(${m.id})">تصفير الأموال</button>
         <button class="btn danger small" onclick="resetMerchantOrders(${m.id})">تصفير الطلبات</button>
         <button class="btn danger small" onclick="resetMerchantVisits(${m.id})">تصفير الزيارات</button>
         <button class="btn danger small" onclick="resetMerchantAccount(${m.id})">تصفير الحساب بالكامل</button>
         <button class="btn danger small" onclick="deleteMerchant(${m.id})">حذف نهائي</button>
+        </details>
       </span>
     </div>`;
   }).join('');
