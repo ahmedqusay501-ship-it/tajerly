@@ -67,21 +67,19 @@
     <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bmNavyG" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0F172A"/><stop offset="1" stop-color="#1E293B"/></linearGradient><linearGradient id="bmGreenG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#10B981"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#bmNavyG)"/><g transform="translate(256,178)"><rect x="-182" y="-78" width="364" height="65" rx="10" fill="url(#bmGreenG)"/><path d="M -91 234 L -91 104 A 91 91 0 0 1 91 104 L 91 234 Z" fill="url(#bmGreenG)"/><circle cx="50" cy="160" r="9" fill="#0F172A"/></g></svg>
   </div>
 
-  <!-- Customer boot (opened a merchant's store link): that merchant's own uploaded logo,
-       pulsing, next to a small Tajerly mark. Starts on a generic placeholder icon; is swapped
-       for the real logo the moment it's known — instantly from the local cache below on a
-       repeat visit to this same store link, or via updateBootMerchantLogo() once the merchant
-       record loads on a first visit (see openPublicStore). -->
+  <!-- Customer boot (opened a merchant's store link OR the merchant's own custom domain):
+       the merchant's own uploaded logo (pulsing) with the merchant's shop name underneath.
+       The platform's own small logo + name sit in the corner (.boot-brand above).
+       Starts on a generic placeholder icon / empty name; both are filled the moment they're
+       known — instantly from the local cache on a repeat visit (see 00-boot-early.js), or via
+       updateBootMerchantLogo() once the merchant record loads on a first visit. -->
   <div class="boot-icon-3d boot-role-customer-only boot-customer-logos">
     <div class="boot-logo-pulse" id="boot-logo-merchant">
       <img id="boot-logo-merchant-img" alt="" style="display:none;">
       <svg id="boot-logo-merchant-placeholder" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.5" xmlns="http://www.w3.org/2000/svg"><path d="M4 9l1-4h14l1 4M4 9v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9M4 9h16M9 13a3 3 0 0 0 6 0" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </div>
-    <span class="boot-logo-sep">+</span>
-    <div class="boot-logo-secondary">
-      <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bmNavyH" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0F172A"/><stop offset="1" stop-color="#1E293B"/></linearGradient><linearGradient id="bmGreenH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#10B981"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#bmNavyH)"/><g transform="translate(256,178)"><rect x="-182" y="-78" width="364" height="65" rx="10" fill="url(#bmGreenH)"/><path d="M -91 234 L -91 104 A 91 91 0 0 1 91 104 L 91 234 Z" fill="url(#bmGreenH)"/><circle cx="50" cy="160" r="9" fill="#0F172A"/></g></svg>
-    </div>
   </div>
+  <div class="boot-merchant-name" id="boot-merchant-name"></div>
 
   <div class="boot-note" data-i18n="boot_note">جاري تجهيز الصفحة...</div>
 </div>
