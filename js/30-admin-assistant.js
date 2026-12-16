@@ -1,6 +1,6 @@
 // ---------- المساعد الذكي (أدمن فقط) ----------
-// الشات يمر عبر دالة السيرفر adminAssistant (functions-admin-assistant/) — مفتاح Claude ما يوصل المتصفح.
-// Claude ما ينفذ شي بنفسه: يطلب أداة (tool_use) والمتصفح ينفذها من القائمة البيضاء تحت.
+// الشات يمر عبر دالة السيرفر adminAssistant (functions-admin-assistant/) — مفتاح المزوّد ما يوصل المتصفح.
+// النموذج ما ينفذ شي بنفسه: يطلب أداة (tool_use) والمتصفح ينفذها من القائمة البيضاء تحت.
 //  - أدوات القراءة تشتغل مباشرة على بيانات الأدمن الحالية بالذاكرة.
 //  - أدوات التعديل تظهر ببطاقة تأكيد بالشات، وما تنفذ إلا بضغطة "نفّذ" من الأدمن.
 //  - الأدوات الخطيرة (تصفير/حذف) تفتح نافذة التأكيد الأصلية الموجودة بصفحة "إجراءات حساسة".
@@ -13,6 +13,7 @@
 
   const $ = (id) => document.getElementById(id);
   const isAdminNow = () => typeof currentRole !== 'undefined' && currentRole === 'admin' && !!(window.authApi && window.authApi.callFunction);
+  const bool = (v) => v === true || v === 'true';
   const findM = (id) => (data.merchants || []).find((m) => m.id === Number(id));
   const typeLabel = (t) => (t === 'restaurant' ? 'مطعم' : 'ماركت');
 
@@ -54,7 +55,7 @@
       return { ...merchantBrief(m), ordersByStatus: by, liveStats: stats };
     },
     list_orders(a) {
-      let os = (data.orders || []).filter((o) => (!a.merchant_id || o.merchantId === Number(a.merchant_id)) && (!a.status || o.status === a.status) && (a.include_cancelled || !o.cancelled));
+      let os = (data.orders || []).filter((o) => (!a.merchant_id || o.merchantId === Number(a.merchant_id)) && (!a.status || o.status === a.status) && (bool(a.include_cancelled) || !o.cancelled));
       const lim = Math.min(Math.max(parseInt(a.limit) || 20, 1), 50);
       os = os.slice().sort((x, y) => (Number(y.id) || 0) - (Number(x.id) || 0));
       return {
@@ -80,12 +81,12 @@
 
   const WRITE = {
     set_merchant_status: {
-      describe: (a) => { const m = needM(a); return (a.active ? 'تفعيل' : 'تعطيل') + ' متجر "' + m.shop + '"'; },
+      describe: (a) => { const m = needM(a); return (bool(a.active) ? 'تفعيل' : 'تعطيل') + ' متجر "' + m.shop + '"'; },
       run(a) {
         const m = needM(a);
         if (m.status === 'pending') throw new Error('هذا التاجر طلب انضمام معلّق — يُقبل من صفحة الطلبات');
         const now = m.status === 'active';
-        if (now === !!a.active) return { ok: true, note: 'الحالة كانت هيج أصلاً' };
+        if (now === bool(a.active)) return { ok: true, note: 'الحالة كانت هيج أصلاً' };
         toggleMerchantStatus(m.id); return { ok: true, status: m.status };
       }
     },
@@ -102,10 +103,10 @@
       }
     },
     set_merchant_market_visibility: {
-      describe: (a) => (a.hidden ? 'إخفاء' : 'إظهار') + ' "' + needM(a).shop + '" ' + (a.hidden ? 'من' : 'في') + ' السوق العام',
+      describe: (a) => (bool(a.hidden) ? 'إخفاء' : 'إظهار') + ' "' + needM(a).shop + '" ' + (bool(a.hidden) ? 'من' : 'في') + ' السوق العام',
       run(a) {
         const m = needM(a);
-        if (!!m.hiddenFromMarket === !!a.hidden) return { ok: true, note: 'الحالة كانت هيج أصلاً' };
+        if (!!m.hiddenFromMarket === bool(a.hidden)) return { ok: true, note: 'الحالة كانت هيج أصلاً' };
         toggleMerchantMarketVisibility(m.id); return { ok: true, hiddenFromMarket: !!m.hiddenFromMarket };
       }
     },

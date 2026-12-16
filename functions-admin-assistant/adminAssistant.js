@@ -1,4 +1,4 @@
-// دالة سيرفر: المساعد الذكي داخل لوحة الأدمن (Claude) — تنضاف لمجلد functions/ تبع مشروعك.
+// دالة سيرفر: المساعد الذكي داخل لوحة الأدمن (مزوّد مجاني: Gemini افتراضياً، أو Groq) — تنضاف لمجلد functions/ تبع مشروعك.
 //
 // داخل functions/index.js:
 //   Object.assign(exports, require('./adminAssistant'));
@@ -6,17 +6,20 @@
 //      firebase deploy --only functions:adminAssistant
 //
 // الأمان:
-//  - مفتاح Anthropic يتخزن كـ Secret بالسيرفر فقط — ما يوصل المتصفح ولا الريبو أبداً.
+//  - مفتاح المزوّد يتخزن كـ Secret بالسيرفر فقط — ما يوصل المتصفح ولا الريبو أبداً.
 //  - ما يشتغل غير لحساب الأدمن (وثيقة admins/{uid}) ولو التحقق بخطوتين مفعّل لازم الـ claim سارية.
 //  - المساعد ما ينفذ شي بنفسه: يرجّع طلب أداة (tool_use) والمتصفح ينفذه بعد ضغطة تأكيد من الأدمن.
 //  - حد أقصى للطلبات (rate limit) بوثيقة admin_assistant_private/{uid} (مجموعة بدون rules = سيرفر فقط).
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
-const { defineSecret } = require('firebase-functions/params');
+const { defineSecret, defineString } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 if (!admin.apps.length) admin.initializeApp();
 
-const ANTHROPIC_API_KEY = defineSecret('ANTHROPIC_API_KEY');
-const MODEL = process.env.ASSISTANT_MODEL || 'claude-sonnet-5-5';
+const API_KEY = defineSecret('ASSISTANT_API_KEY');
+// المزوّد: 'gemini' (Google AI Studio — مجاني بدون بطاقة) أو 'groq' (مجاني أيضاً)
+const PROVIDER = defineString('ASSISTANT_PROVIDER', { default: 'gemini' });
+const MODEL_OVERRIDE = defineString('ASSISTANT_MODEL', { default: '' });
+const DEFAULT_MODEL = { gemini: 'gemini-2.5-flash', groq: 'llama-3.3-70b-versatile' };
 const MAX_TOKENS = 1500;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX = 40; // طلب (كل جولة أدوات تحسب طلب) لكل 10 دقايق
@@ -113,34 +116,131 @@ function cleanMessages(raw) {
   return out;
 }
 
+// ---------- تحويل المحادثة بين صيغة الواجهة (blocks) وصيغ المزوّدين ----------
+const rid = () => 'call_' + require('crypto').randomBytes(6).toString('hex');
+function stripSchema(sc) {
+  if (!sc || typeof sc !== 'object') return sc;
+  if (Array.isArray(sc)) return sc.map(stripSchema);
+  const o = {};
+  for (const k of Object.keys(sc)) {
+    if (['minimum', 'maximum', 'maxLength', 'minLength'].includes(k)) continue;
+    o[k] = (k === 'properties') ? Object.fromEntries(Object.entries(sc[k]).map(([pk, pv]) => [pk, stripSchema(pv)])) : stripSchema(sc[k]);
+  }
+  return o;
+}
+const toolNameById = (messages) => {
+  const map = {};
+  messages.forEach((m) => Array.isArray(m.content) && m.content.forEach((b) => { if (b.type === 'tool_use') map[b.id] = b.name; }));
+  return map;
+};
+const parseJson = (t) => { try { return JSON.parse(t); } catch (e) { return t; } };
+
+function toGeminiBody(system, messages, tools, maxTokens) {
+  const names = toolNameById(messages);
+  const contents = messages.map((m) => {
+    if (typeof m.content === 'string') return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] };
+    const parts = [];
+    m.content.forEach((b) => {
+      if (b.type === 'text' && b.text) parts.push({ text: b.text });
+      else if (b.type === 'tool_use') parts.push({ functionCall: { name: b.name, args: b.input || {} } });
+      else if (b.type === 'tool_result') {
+        const r = parseJson(b.content);
+        parts.push({ functionResponse: { name: names[b.tool_use_id] || 'tool', response: { result: r } } });
+      }
+    });
+    return { role: m.role === 'assistant' ? 'model' : 'user', parts: parts.length ? parts : [{ text: '...' }] };
+  });
+  return {
+    systemInstruction: { parts: [{ text: system }] },
+    contents,
+    tools: [{ functionDeclarations: tools.map((t) => {
+      const d = { name: t.name, description: t.description };
+      if (t.input_schema && Object.keys(t.input_schema.properties || {}).length) d.parameters = stripSchema(t.input_schema);
+      return d;
+    }) }],
+    generationConfig: { maxOutputTokens: maxTokens, thinkingConfig: { thinkingBudget: 0 } }
+  };
+}
+function fromGemini(body) {
+  const cand = (body.candidates || [])[0] || {};
+  const content = [];
+  ((cand.content || {}).parts || []).forEach((p) => {
+    if (p.text) content.push({ type: 'text', text: cut(p.text, 20000) });
+    else if (p.functionCall) content.push({ type: 'tool_use', id: rid(), name: cut(p.functionCall.name, 80), input: p.functionCall.args || {} });
+  });
+  if (!content.length) content.push({ type: 'text', text: 'ما كدرت أجاوب على هذا الطلب — جرّب تصيغه بشكل ثاني.' });
+  return { content, stop_reason: content.some((b) => b.type === 'tool_use') ? 'tool_use' : 'end_turn' };
+}
+
+function toOpenAIBody(system, messages, tools, maxTokens, model) {
+  const out = [{ role: 'system', content: system }];
+  messages.forEach((m) => {
+    if (typeof m.content === 'string') { out.push({ role: m.role, content: m.content }); return; }
+    if (m.role === 'assistant') {
+      const text = m.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n');
+      const calls = m.content.filter((b) => b.type === 'tool_use').map((b) => ({ id: b.id, type: 'function', function: { name: b.name, arguments: JSON.stringify(b.input || {}) } }));
+      const msg = { role: 'assistant', content: text || null };
+      if (calls.length) msg.tool_calls = calls;
+      out.push(msg);
+    } else {
+      m.content.forEach((b) => {
+        if (b.type === 'tool_result') out.push({ role: 'tool', tool_call_id: b.tool_use_id, content: b.content });
+        else if (b.type === 'text') out.push({ role: 'user', content: b.text });
+      });
+    }
+  });
+  return { model, max_tokens: maxTokens, messages: out, tool_choice: 'auto',
+    tools: tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } })) };
+}
+function fromOpenAI(body) {
+  const msg = (((body.choices || [])[0]) || {}).message || {};
+  const content = [];
+  if (msg.content && String(msg.content).trim()) content.push({ type: 'text', text: cut(msg.content, 20000) });
+  (msg.tool_calls || []).forEach((c) => {
+    const args = parseJson((c.function || {}).arguments || '{}');
+    content.push({ type: 'tool_use', id: cut(c.id || rid(), 100), name: cut((c.function || {}).name, 80), input: (args && typeof args === 'object') ? args : {} });
+  });
+  if (!content.length) content.push({ type: 'text', text: 'ما كدرت أجاوب على هذا الطلب — جرّب تصيغه بشكل ثاني.' });
+  return { content, stop_reason: content.some((b) => b.type === 'tool_use') ? 'tool_use' : 'end_turn' };
+}
+
+async function callProvider(system, messages) {
+  const provider = PROVIDER.value() === 'groq' ? 'groq' : 'gemini';
+  const model = MODEL_OVERRIDE.value() || DEFAULT_MODEL[provider];
+  const key = API_KEY.value();
+  let url, headers, body;
+  if (provider === 'gemini') {
+    url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
+    headers = { 'content-type': 'application/json', 'x-goog-api-key': key };
+    body = toGeminiBody(system, messages, TOOLS, MAX_TOKENS);
+  } else {
+    url = 'https://api.groq.com/openai/v1/chat/completions';
+    headers = { 'content-type': 'application/json', authorization: 'Bearer ' + key };
+    body = toOpenAIBody(system, messages, TOOLS, MAX_TOKENS, model);
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 70000);
+  let res;
+  try { res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: ctrl.signal }); }
+  catch (e) { throw new HttpsError('unavailable', 'تعذر الاتصال بالمساعد حالياً'); }
+  finally { clearTimeout(timer); }
+  if (!res.ok) {
+    console.error('adminAssistant upstream error', provider, res.status, cut(await res.text().catch(() => ''), 500));
+    if (res.status === 429) throw new HttpsError('resource-exhausted', 'المزوّد المجاني وصل حده — جرّب بعد دقيقة (أو بكرة إذا خلص الحد اليومي)');
+    throw new HttpsError('internal', 'المساعد غير متاح حالياً (' + res.status + ')');
+  }
+  const json = await res.json();
+  return provider === 'gemini' ? fromGemini(json) : fromOpenAI(json);
+}
+
 exports.adminAssistant = onCall(
-  { secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 90, memory: '256MiB', maxInstances: 3 },
+  { secrets: [API_KEY], timeoutSeconds: 90, memory: '256MiB', maxInstances: 3 },
   async (request) => {
     const uid = await requireAdmin(request);
     const messages = cleanMessages((request.data || {}).messages);
     await rateLimit(uid);
-
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 70000);
-    let res;
-    try {
-      res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-api-key': ANTHROPIC_API_KEY.value(), 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model: MODEL, max_tokens: MAX_TOKENS, system: SYSTEM.replace('${DATE}', new Date().toISOString().slice(0, 10)), tools: TOOLS, messages }),
-        signal: ctrl.signal
-      });
-    } catch (e) {
-      throw new HttpsError('unavailable', 'تعذر الاتصال بالمساعد حالياً');
-    } finally { clearTimeout(timer); }
-
-    if (!res.ok) {
-      console.error('adminAssistant upstream error', res.status, cut(await res.text().catch(() => ''), 500));
-      throw new HttpsError('internal', 'المساعد غير متاح حالياً (' + res.status + ')');
-    }
-    const body = await res.json();
-    const content = (body.content || []).filter((b) => b.type === 'text' || b.type === 'tool_use').map(cleanBlock).filter(Boolean);
-    return { content, stop_reason: body.stop_reason || null };
+    const system = SYSTEM.replace('${DATE}', new Date().toISOString().slice(0, 10));
+    return callProvider(system, messages);
   }
 );
-exports._test = { cleanMessages, TOOLS };
+exports._test = { cleanMessages, TOOLS, toGeminiBody, fromGemini, toOpenAIBody, fromOpenAI };
