@@ -120,7 +120,7 @@ async function serveImage(url) {
 // ---- HTMLRewriter ----
 const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-export default {
+const handler = {
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === '/_og/img') return serveImage(url);
@@ -164,5 +164,22 @@ export default {
     const out = new Response(rw.transform(res).body, res);
     out.headers.set('Cache-Control', 'public, max-age=300');
     return out;
+  }
+};
+
+// [أمان] هيدرز لكل رد (GitHub Pages ما يسمح بها): يمنع تضمين الموقع بـ iframe، ويمنع تخمين نوع الملف.
+const SEC_HEADERS = {
+  'Content-Security-Policy': "frame-ancestors 'none'", // يتقاطع مع الـ meta CSP بالصفحة، ما يستبدله
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Strict-Transport-Security': 'max-age=31536000'
+};
+export default {
+  async fetch(request) {
+    const r = await handler.fetch(request);
+    const res = new Response(r.body, r); // نسخة قابلة للتعديل (ردود redirect/fetch immutable)
+    for (const k in SEC_HEADERS) res.headers.set(k, SEC_HEADERS[k]);
+    return res;
   }
 };

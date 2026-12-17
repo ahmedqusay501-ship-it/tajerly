@@ -1,3 +1,5 @@
+// [أمان] ضد clickjacking: إذا انفتح الموقع داخل iframe لموقع غريب، اخفِ الصفحة وارجع للمستوى الأعلى.
+if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location.href = location.href; } catch (e) { /* sandboxed: يبقى مخفي */ } }
   // Decide the boot-loading look (platform mark vs the merchant's own logo + name) using only
   // signals available synchronously at page load — no need to wait for the data fetch to finish.
   //

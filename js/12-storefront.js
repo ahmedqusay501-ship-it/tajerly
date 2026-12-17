@@ -631,7 +631,7 @@ async function shareProduct(merchantId, productId) {
       // أي خطأ ثاني: نكمل عالاحتياطي بالأسفل بدل ما نوقف بصمت
     }
   }
-  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 }
 
 // ---------- RELATED / SUGGESTED PRODUCTS ----------
