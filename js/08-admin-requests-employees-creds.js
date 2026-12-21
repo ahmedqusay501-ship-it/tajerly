@@ -20,7 +20,7 @@ async function submitRequest() {
   const referralCode = normalizeRefCode(document.getElementById('req-ref').value);
 
   const submitBtn = document.querySelector('#join-screen .btn');
-  if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'جاري الإرسال...'; }
+  if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'جاري الإرسال…'; }
 
   const s = data.settings;
   const newId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
@@ -252,7 +252,7 @@ async function confirmApprove() {
     // legacy hash-based credential so the app keeps working instead of getting stuck.
     if (window.authApi) {
       const approveBtn = document.querySelector('#approve-modal .btn:not(.secondary)');
-      if (approveBtn) { approveBtn.disabled = true; approveBtn.textContent = 'جاري إنشاء الحساب...'; }
+      if (approveBtn) { approveBtn.disabled = true; approveBtn.textContent = 'جاري إنشاء الحساب…'; }
       try {
         const uid = await window.authApi.createAccount(username, password);
         m.authUid = uid;
@@ -699,7 +699,7 @@ async function confirmApproveEmployee() {
 
   if (window.authApi) {
     const btn = document.querySelector('#employee-approve-modal .btn:not(.secondary)');
-    if (btn) { btn.disabled = true; btn.textContent = 'جاري إنشاء الحساب...'; }
+    if (btn) { btn.disabled = true; btn.textContent = 'جاري إنشاء الحساب…'; }
     try {
       const uid = await window.authApi.createAccount(username, password);
       e.authUid = uid;
@@ -809,7 +809,7 @@ async function submitAdminEmployeeModal() {
 
   if (window.authApi) {
     const btn = document.querySelector('#admin-employee-modal .btn:not(.secondary)');
-    if (btn) { btn.disabled = true; btn.textContent = 'جاري إنشاء الحساب...'; }
+    if (btn) { btn.disabled = true; btn.textContent = 'جاري إنشاء الحساب…'; }
     try {
       const uid = await window.authApi.createAccount(username, password);
       emp.authUid = uid;
@@ -1064,7 +1064,7 @@ async function submitAgentModal() {
 
   if (window.authApi) {
     const btn = document.querySelector('#agent-modal .btn:not(.secondary)');
-    if (btn) { btn.disabled = true; btn.textContent = 'جاري إنشاء الحساب...'; }
+    if (btn) { btn.disabled = true; btn.textContent = 'جاري إنشاء الحساب…'; }
     try {
       const uid = await window.authApi.createAccount(username, password);
       agent.authUid = uid;
@@ -1487,7 +1487,7 @@ async function confirmResetPassword() {
       return;
     }
     const saveBtn = document.querySelector('#reset-password-modal .btn:not(.secondary)');
-    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'جاري التغيير...'; }
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'جاري التغيير…'; }
     try {
       const result = await window.authApi.resetAuthPassword(target.authUid, newPassword);
       // لا نعرض نجاح إذا ما تغيرت كلمة الدخول الفعلية
@@ -1784,7 +1784,7 @@ function renderMerchantPanel() {
       </div>
       <div class="card">
         <div class="card-title">سجل الطلبات (الكل)</div>
-        <input type="text" id="merchant-orders-search-${m.id}" placeholder="بحث برقم الطلب، اسم المنتج، أو الزبون..." style="margin-bottom:8px;" oninput="onMerchantOrdersSearchInput(${m.id})">
+        <input type="text" id="merchant-orders-search-${m.id}" placeholder="بحث برقم الطلب، اسم المنتج، أو الزبون…" style="margin-bottom:8px;" oninput="onMerchantOrdersSearchInput(${m.id})">
         <div id="merchant-orders-${m.id}">${renderMerchantOrders(m)}</div>
       </div>
     </div>
@@ -1801,7 +1801,7 @@ function renderMerchantPanel() {
       </div>
       <div class="card">
         <div class="card-title">أقسام متجرك (اختياري)</div>
-        <div class="subtitle" style="margin-bottom:8px;">مثل: تيشيرتات، أحذية، اكسسوارات... تكدر تربط أي منتج بقسم لما تضيفه، وتظهر بمتجرك مقسّمة لزبونك مع صورة كل قسم لو ضفتها</div>
+        <div class="subtitle" style="margin-bottom:8px;">مثل: تيشيرتات، أحذية، اكسسوارات… تكدر تربط أي منتج بقسم لما تضيفه، وتظهر بمتجرك مقسّمة لزبونك مع صورة كل قسم لو ضفتها</div>
         <div id="merchant-categories-${m.id}">${renderCategoryList(m)}</div>
         <div class="row2">
           <div><input id="new-category-${m.id}" placeholder="اسم القسم — مثلاً: أحذية"></div>
@@ -1956,7 +1956,7 @@ function renderMerchantPanel() {
       <div class="card">
         <div class="card-title">شروط وأحكام خاصة بمتجرك (اختياري)</div>
         <div class="subtitle" style="margin-bottom:8px;">اكتب هنا سياسة الاستبدال/الإرجاع أو أي شروط تخص محلك بالتحديد. تنعرض للزبون كرابط بصفحة متجرك — بس إذا فعّلتها وكتبت نص فيها. تكدر تخفيها بأي وقت بدون ما يضيع النص المكتوب.</div>
-        <textarea id="merchant-terms-input-${m.id}" placeholder="مثلاً: يحق للزبون استبدال المنتج خلال ٣ أيام من الاستلام بشرط عدم الاستخدام..." onchange="setMerchantCustomTerms(${m.id}, this.value)">${esc(m.theme.customTerms.text)}</textarea>
+        <textarea id="merchant-terms-input-${m.id}" placeholder="مثلاً: يحق للزبون استبدال المنتج خلال ٣ أيام من الاستلام بشرط عدم الاستخدام…" onchange="setMerchantCustomTerms(${m.id}, this.value)">${esc(m.theme.customTerms.text)}</textarea>
         <button type="button" class="social-visibility-btn ${m.theme.customTerms.visible ? 'visible' : ''}" style="margin-top:6px;" onclick="toggleMerchantCustomTermsVisible(${m.id})">${m.theme.customTerms.visible ? 'ظاهرة للزبون' : 'مخفية عن الزبون'}</button>
       </div>
       <div class="card" style="border:1px solid var(--accent); background:linear-gradient(135deg,var(--surface),var(--accent-soft));">
@@ -1999,7 +1999,7 @@ function renderMerchantPanel() {
         <div class="card-title">سجل حساباتي اليومي</div>
         <div class="subtitle" style="margin-bottom:8px;">كل يوم صفحة لحاله — تصفحها بالأسهم من غير ما تحدد أي تاريخ، وبآخر كل صفحة تلاقي المبلغ المستحق لك والمستحق للمنصة من هذا اليوم بالضبط</div>
         <div id="macc-ledger-nav-${m.id}" style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;"></div>
-        <div id="macc-ledger-${m.id}"><div class="empty">جاري التحميل...</div></div>
+        <div id="macc-ledger-${m.id}"><div class="empty">جاري التحميل…</div></div>
         <div id="macc-ledger-total-${m.id}" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);"></div>
       </div>
       <div class="card">
@@ -2025,7 +2025,7 @@ function renderMerchantPanel() {
     <div class="dash-tab" data-mdashtab-content="charts">
       <div class="card">
         <div class="card-title">زيارات متجري آخر 7 أيام</div>
-        <div id="merchant-visit-summary"><div class="empty">جاري التحميل...</div></div>
+        <div id="merchant-visit-summary"><div class="empty">جاري التحميل…</div></div>
         <div class="chart-wrap"><canvas id="chart-merchant-visits"></canvas></div>
       </div>
       <div class="card">

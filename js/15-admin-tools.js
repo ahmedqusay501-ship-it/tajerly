@@ -570,7 +570,7 @@ function handleRestoreBackupFile(input) {
   reader.readAsText(file);
 }
 async function confirmRestoreBackup(snapshot) {
-  showToast('جاري استرجاع النسخة الاحتياطية...');
+  showToast('جاري استرجاع النسخة الاحتياطية…');
   data.merchants = snapshot.merchants || [];
   data.orders = snapshot.orders || [];
   data.employees = snapshot.employees || [];

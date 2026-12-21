@@ -184,7 +184,7 @@ function renderStoreProductCardList(p, color, m) {
   `;
 }
 
-// Groups products by the merchant's optional sections (تيشيرتات، أحذية...). Any product with
+// Groups products by the merchant's optional sections (تيشيرتات، أحذية…). Any product with
 // no section, or one that got deleted later, falls into a trailing group — with no header at
 // all if the merchant never created any sections in the first place, so nothing changes for
 // merchants who don't use this. Each section's products render as a 2-column grid of cards.
@@ -434,7 +434,7 @@ function renderStoreSearchBar(m) {
   const f = getStoreFilter(m.id);
   return `
     <div class="store-search-bar${f.query ? '' : ' is-collapsed'}" id="store-search-bar-${m.id}">
-      <input id="store-search-${m.id}" type="text" placeholder="دور عن منتج بالاسم..." value="${esc(f.query)}" oninput="onStoreSearchInput(${m.id})">
+      <input id="store-search-${m.id}" type="text" placeholder="دور عن منتج بالاسم…" value="${esc(f.query)}" oninput="onStoreSearchInput(${m.id})">
     </div>
     <div id="store-filter-chips-${m.id}">${renderStoreFilterChips(m)}</div>
   `;

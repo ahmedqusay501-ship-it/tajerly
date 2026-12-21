@@ -307,7 +307,7 @@ async function runAiDesign(id, inputEl) {
       saveData();
     }
     if (!m.theme.logo) { showToast('ارفع شعار المحل أول عشان الذكاء الاصطناعي يحلله'); return; }
-    showToast('جاري تحليل الشعار وتصميم الألوان...');
+    showToast('جاري تحليل الشعار وتصميم الألوان…');
     const primaryColor = await extractDominantColorAI(m.theme.logo);
     const banner = await generateAiBannerAI(primaryColor, m.shop);
     aiDesignSuggestion = { merchantId: id, primaryColor, banner };

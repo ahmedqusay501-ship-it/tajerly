@@ -210,7 +210,7 @@
     addMsg('user', renderText(text));
     history.push({ role: 'user', content: text });
     setBusy(true);
-    const typing = addMsg('bot', '<span class="as-dots">يكتب...</span>');
+    const typing = addMsg('bot', '<span class="as-dots">يكتب…</span>');
     try {
       for (let round = 0; round < MAX_ROUNDS; round++) {
         const res = (await window.authApi.callFunction('adminAssistant', { messages: history })).data;
@@ -229,7 +229,7 @@
         }
         history.push({ role: 'user', content: results });
         if (round === MAX_ROUNDS - 1) addMsg('err', 'وصلت الحد الأقصى من الخطوات — اكتب "كمّل" إذا تريد.');
-        else addMsg('bot', '<span class="as-dots">يكتب...</span>', 'as-tmp');
+        else addMsg('bot', '<span class="as-dots">يكتب…</span>', 'as-tmp');
       }
     } catch (e) {
       // لو انكسر التسلسل (tool_use بدون tool_result) نرجع للحالة الصحيحة حتى ما تتعطل المحادثة

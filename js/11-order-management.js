@@ -330,7 +330,7 @@ async function markOwnDeliveryStep(groupId, fromStatus, toStatus, btn) {
   const m = data.merchants.find(x => x.id === items[0].merchantId);
   if (!m || !m.ownDelivery) { showToast('هذا الإجراء لتوصيل المحل الخاص فقط'); return; }
   const oldLabel = btn ? btn.textContent : '';
-  if (btn) { btn.disabled = true; btn.textContent = 'جاري الحفظ...'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'جاري الحفظ…'; }
   items.forEach(o => { o.deliveryStatus = toStatus; });
   saveData();
   let ok = true;
@@ -373,7 +373,7 @@ async function handOverInvoiceToShipping(groupId, btn) {
     return;
   }
   // يمنع دبل-كليك أو ضغطة ثانية أثناء ما الحفظ الأول لسا شغال.
-  if (btn) { btn.disabled = true; btn.textContent = 'جاري التسليم...'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'جاري التسليم…'; }
   // توجيه تلقائي لمندوب التوصيل المسؤول عن هذا المحل (لو موجود). نأخذ لقطة (snapshot) من
   // أجرة المندوب ونوع/قيمة عمولة المنصة وقت التسليم بالضبط — عشان لو الأدمن غيّر أجرة
   // المندوب أو عمولته بعدين، ما ينقلب حساب فواتير قديمة انسلمت أصلاً بسعر مختلف.
@@ -1026,7 +1026,7 @@ function copyDeliveryCode(code) {
 // The box shown to the admin and to the agent under an order that is with the driver.
 function deliveryCodeBoxHtml(first, groupId, viewer) {
   if (!first || first.deliveryAgentId == null || first.deliveryStatus !== 'received_by_shipping') return '';
-  if (!(groupId in deliveryCodeCache)) { loadDeliveryCode(groupId); return `<div class="delivery-code-box">كود التسليم: جاري التحميل...</div>`; }
+  if (!(groupId in deliveryCodeCache)) { loadDeliveryCode(groupId); return `<div class="delivery-code-box">كود التسليم: جاري التحميل…</div>`; }
   const code = deliveryCodeCache[groupId];
   if (!code) return `<div class="delivery-code-box"><span>ما فيه كود لهذا الطلب بعد</span> <button class="btn small" onclick="createDeliveryCodeClick(${groupId})">إنشاء كود التسليم</button></div>`;
   return `<div class="delivery-code-box">

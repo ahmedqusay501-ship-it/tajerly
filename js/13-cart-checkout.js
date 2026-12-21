@@ -440,7 +440,7 @@ document.getElementById('checkout-confirm-btn').addEventListener('click', async 
   // 2) Minimum fill time: nobody reads this form and types their name/phone/address in
   //    under ~2.5 seconds — a script that opens the modal and submits immediately does.
   if (checkoutModalOpenedAt && (Date.now() - checkoutModalOpenedAt) < CHECKOUT_MIN_FILL_MS) {
-    document.getElementById('checkout-error').textContent = 'لحظة... تأكد من معلوماتك وجرب تأكيد الطلب مرة ثانية';
+    document.getElementById('checkout-error').textContent = 'لحظة… تأكد من معلوماتك وجرب تأكيد الطلب مرة ثانية';
     return;
   }
   // 3) Per-browser cooldown between orders — sessionStorage so it survives a page
@@ -507,7 +507,7 @@ document.getElementById('checkout-confirm-btn').addEventListener('click', async 
 
   const confirmBtn = document.getElementById('checkout-confirm-btn');
   confirmBtn.disabled = true;
-  confirmBtn.textContent = 'جاري الإرسال...';
+  confirmBtn.textContent = 'جاري الإرسال…';
 
   // Every item in the cart becomes its own order (so the merchant can accept/ship each piece),
   // but they all share the same customer info, delivery choice, and a single delivery fee —
@@ -858,7 +858,7 @@ function orderTrackBadgeClass(o) {
 }
 
 // `silent` is true for the 5-second background re-check (see pollForUpdates) so it never
-// flashes "جاري البحث..." over results the customer is already looking at, and never
+// flashes "جاري البحث…" over results the customer is already looking at, and never
 // stomps an error/empty message with a loading flicker for something that isn't a real
 // user-initiated search.
 async function searchMyOrders(silent) {
@@ -875,7 +875,7 @@ async function searchMyOrders(silent) {
     // deterministic key (see trackingKeyFor / firestore.rules), never a listing/query
     // across customers, so this doesn't weaken the isolation the single-store path relies
     // on — it just repeats it once per store instead of once.
-    if (!silent) results.innerHTML = `<div class="empty">جاري البحث...</div>`;
+    if (!silent) results.innerHTML = `<div class="empty">جاري البحث…</div>`;
     const candidates = data.merchants.filter(mm => mm.status === 'active' && mm.authUid);
     if (window.authApi) {
       try {
@@ -915,7 +915,7 @@ async function searchMyOrders(silent) {
     const m = data.merchants.find(x => x.id === trackOrderMerchantId);
     if (!m || !m.authUid) { if (!silent) results.innerHTML = `<div class="empty">تعذر تحديد المتجر</div>`; return; }
 
-    if (!silent) results.innerHTML = `<div class="empty">جاري البحث...</div>`;
+    if (!silent) results.innerHTML = `<div class="empty">جاري البحث…</div>`;
 
     // Hard isolation: keyed by this store's merchantAuthUid + the phone number — a phone
     // number that ordered from ten other stores on the platform will never surface those
@@ -982,7 +982,7 @@ async function searchOrderByNumber(silent) {
   let nameHashOk = false;
 
   if (window.authApi) {
-    if (!silent) results.innerHTML = `<div class="empty">جاري البحث...</div>`;
+    if (!silent) results.innerHTML = `<div class="empty">جاري البحث…</div>`;
     try {
       const doc = await window.authApi.getPublicDoc('order_lookup', groupId);
       if (doc) {
@@ -1118,7 +1118,7 @@ async function submitDeliveryCode(groupId) {
   const items = group ? (group.items || []).filter(it => !it.cancelled) : [];
   if (!items.length) return;
   setErr('');
-  if (btn) { btn.disabled = true; btn.textContent = 'جاري التأكيد...'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'جاري التأكيد…'; }
   let okCount = 0;
   if (window.authApi) {
     const patch = { deliveryStatus: 'delivered', deliveryCodeEntered: code, deliveredVia: 'customer_code' };
@@ -1197,7 +1197,7 @@ async function submitCustomerCancelRequest() {
   const now = new Date().toISOString();
   const patch = { cancelStage: 'customer_requested', cancelRequestReason: reason, cancelRequestedAt: now };
   const submitBtn = document.getElementById('customer-cancel-submit-btn');
-  if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'جاري الإرسال...'; }
+  if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'جاري الإرسال…'; }
 
   let ok = false;
   if (window.authApi) {

@@ -246,7 +246,7 @@ function ensureMerchantTheme(m) {
   // working too (see storeLinkUrl), so removing/changing this can never orphan their store,
   // products, or orders; it only changes which URL is treated as "the" official one.
   if (typeof m.customDomain !== 'string') m.customDomain = '';
-  // Store-level category (ملابس، إلكترونيات...) — merchants created before this feature
+  // Store-level category (ملابس، إلكترونيات…) — merchants created before this feature
   // existed, or whose join request predates it being saved, default to "أخرى" so they still
   // show up under a filter on the general market page instead of vanishing from it entirely.
   if (typeof m.category !== 'string' || !STORE_CATEGORIES.includes(m.category)) m.category = 'أخرى';

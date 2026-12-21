@@ -81,7 +81,7 @@
   </div>
   <div class="boot-merchant-name" id="boot-merchant-name"></div>
 
-  <div class="boot-note" data-i18n="boot_note">جاري تجهيز الصفحة...</div>
+  <div class="boot-note" data-i18n="boot_note">جاري تجهيز الصفحة…</div>
 </div>
 <script src="js/00-boot-early.js"></script>
 <script src="js/00b-theme.js"></script>
@@ -238,10 +238,10 @@
       <div class="auth-brand-tag" data-i18n="brand_tagline_login">منصة التجارة الإلكترونية المتكاملة</div>
     </div>
     <div class="auth-title" data-i18n="login_title">تسجيل الدخول</div>
-    <label data-i18n="login_username_label">اسم المستخدم</label>
-    <input id="login-username" data-i18n-placeholder="login_username_placeholder" placeholder="اسم المستخدم" onkeydown="if(event.key==='Enter')document.getElementById('login-password').focus()">
-    <label data-i18n="login_password_label">كلمة المرور</label>
-    <input type="password" id="login-password" data-i18n-placeholder="login_password_placeholder" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')platformLogin()">
+    <label for="login-username" data-i18n="login_username_label">اسم المستخدم</label>
+    <input id="login-username" autocomplete="username" data-i18n-placeholder="login_username_placeholder" placeholder="اسم المستخدم" onkeydown="if(event.key==='Enter')document.getElementById('login-password').focus()">
+    <label for="login-password" data-i18n="login_password_label">كلمة المرور</label>
+    <input type="password" id="login-password" autocomplete="current-password" data-i18n-placeholder="login_password_placeholder" placeholder="كلمة المرور" onkeydown="if(event.key==='Enter')platformLogin()">
     <button class="btn" style="width:100%;" onclick="withBtnLoading(this, t('login_btn_loading'), () => platformLogin())" data-i18n="login_btn">دخول</button>
     <div class="auth-error" id="login-error"></div>
     <div class="auth-switch"><span data-i18n="login_no_account">تاجر جديد ما عندك حساب؟</span> <a onclick="showJoinScreen()" data-i18n="login_join_link">قدّم طلب انضمام</a></div>
@@ -360,7 +360,7 @@
       <div id="market-cart-bar-area"></div>
       <div id="market-offers-area"></div>
       <div class="store-search-bar">
-        <input id="market-search" type="text" data-i18n-placeholder="market_search_placeholder" placeholder="دور عن منتج أو اسم محل..." oninput="onMarketSearchInput()">
+        <input id="market-search" type="text" data-i18n-placeholder="market_search_placeholder" placeholder="دور عن منتج أو اسم محل…" oninput="onMarketSearchInput()">
       </div>
       <div id="market-filter-chips"></div>
       <div id="market-products-area"></div>
@@ -395,7 +395,7 @@
       <div class="subtitle">كل أطباق كل المطاعم بمكان وحد</div>
       <div id="restaurant-cart-bar-area"></div>
       <div class="store-search-bar">
-        <input id="restaurant-search" type="text" placeholder="دور عن طبق أو اسم مطعم..." oninput="onRestaurantSearchInput()">
+        <input id="restaurant-search" type="text" placeholder="دور عن طبق أو اسم مطعم…" oninput="onRestaurantSearchInput()">
       </div>
       <div id="restaurant-filter-chips"></div>
       <div id="restaurant-products-area"></div>
@@ -469,7 +469,7 @@
           <button class="btn small secondary" onclick="toggleAdminAlertSound()" id="admin-alert-toggle-inline-btn">تفعيل الإنذار الصوتي</button>
         </div>
         <div class="subtitle" style="margin-bottom:8px;">تتحدث لحظياً — أي طلب انضمام، حذف قطعة، إلغاء، توصيل جاهز، أو رسالة دعم جديدة تظهر هنا فوراً ويرن لك إنذار صوتي إذا كان مفعّل</div>
-        <div id="admin-alert-summary-card"><div class="empty">جاري التحقق...</div></div>
+        <div id="admin-alert-summary-card"><div class="empty">جاري التحقق…</div></div>
       </div>
 
       <div class="grid3">
@@ -495,7 +495,7 @@
       <div class="card" style="position:relative;">
         <div class="card-title">بحث شامل</div>
         <div class="subtitle" style="margin-bottom:8px;">دور باسم محل، اسم صاحبه، رقم هاتف (محل أو زبون)، يوزر، أو رقم طلب — بضغطة وحدة</div>
-        <input id="admin-search-input" placeholder="اكتب للبحث..." oninput="adminGlobalSearch(this.value)">
+        <input id="admin-search-input" placeholder="اكتب للبحث…" oninput="adminGlobalSearch(this.value)">
         <div id="admin-search-results" class="search-results-box" style="display:none;"></div>
       </div>
 
@@ -626,7 +626,7 @@
   <div class="card">
     <div class="card-title">رسالة جديدة</div>
     <label>نص الرسالة</label>
-    <textarea id="ann-text" rows="4" placeholder="مثلاً: راح يصير توقف مؤقت بالتوصيل يوم الجمعة القادم بسبب..."></textarea>
+    <textarea id="ann-text" rows="4" placeholder="مثلاً: راح يصير توقف مؤقت بالتوصيل يوم الجمعة القادم بسبب…"></textarea>
     <label style="margin-top:10px;">المستلمين</label>
     <select id="ann-target" onchange="renderAnnouncementTargetPicker()">
       <option value="all">كل التجار</option>
@@ -728,7 +728,7 @@
   <div class="card">
     <div class="card-title">تصدير Excel</div>
     <div class="subtitle" style="margin-bottom:8px;">يصدّر ملف إكسل فيه ثلاث صفحات: تفاصيل كل الطلبات، ملخص لكل تاجر، والملخص العام — حسب الفلاتر المحددة فوق</div>
-    <button class="btn" onclick="withBtnLoading(this, 'جاري التصدير...', () => new Promise(r => setTimeout(() => { exportAccountingExcel(); r(); }, 30)))">تحميل تقرير Excel</button>
+    <button class="btn" onclick="withBtnLoading(this, 'جاري التصدير…', () => new Promise(r => setTimeout(() => { exportAccountingExcel(); r(); }, 30)))">تحميل تقرير Excel</button>
   </div>
 
 
@@ -916,7 +916,7 @@
   <div class="card as-wrap">
     <div id="as-msgs" class="as-msgs" aria-live="polite"></div>
     <div class="as-input">
-      <textarea id="as-input" rows="2" placeholder="اكتب سؤالك أو أمرك هنا... (Enter للإرسال، Shift+Enter سطر جديد)"></textarea>
+      <textarea id="as-input" rows="2" placeholder="اكتب سؤالك أو أمرك هنا… (Enter للإرسال، Shift+Enter سطر جديد)"></textarea>
       <button class="btn" id="as-send">إرسال</button>
     </div>
     <div class="as-foot"><button class="btn small ghost" id="as-clear">محادثة جديدة</button><span>أسماء التجار ورسائل المحادثة ترسل لمزوّد الذكاء الاصطناعي (Gemini/Groq) حتى يجاوب — كلمات المرور وبيانات الدخول ما ترسل أبداً.</span></div>
@@ -1044,12 +1044,12 @@
   <div class="card">
     <div class="card-title">٦. صفحتا السوق العام والمطاعم</div>
     <div class="subtitle" style="margin-bottom:8px;">تفعيل/تعطيل كل صفحة كاملة (مستقل عن إخفاء تاجر وحد)، وعدد الزيارات الكلي لكل صفحة</div>
-    <div id="market-pages-card"><div class="empty">جاري التحميل...</div></div>
+    <div id="market-pages-card"><div class="empty">جاري التحميل…</div></div>
   </div>
   <div class="card">
     <div class="card-title">٧. عروض السوق العام</div>
     <div class="subtitle" style="margin-bottom:8px;">قسم إعلاني بأعلى صفحة السوق العام يجمع تحته محلات تختارها — بعنوان وصورة، ودائم أو لفترة محددة</div>
-    <div id="offers-list"><div class="empty">جاري التحميل...</div></div>
+    <div id="offers-list"><div class="empty">جاري التحميل…</div></div>
     <button class="btn small" style="margin-top:8px;" onclick="openOfferEditor(null)">+ عرض جديد</button>
   </div>
   <div class="card">
@@ -1098,7 +1098,7 @@
     <div class="card-title">إدارة مندوبي التوصيل</div>
     <div class="subtitle" style="margin-bottom:8px;">كل مندوب مسؤول عن مجموعة محلات محددة — أي طلب جاهز للتوصيل من أحد محلاته يتوجه له تلقائياً. أجرة التوصيل وعمولة المنصة تختلف من مندوب لآخر.</div>
     <button class="btn small" onclick="openAgentModal(null)" style="margin-bottom:10px;">+ إضافة مندوب توصيل</button>
-    <div id="delivery-agents-list"><div class="empty">جاري التحميل...</div></div>
+    <div id="delivery-agents-list"><div class="empty">جاري التحميل…</div></div>
   </div>
 </div><!-- /view-delivery_agents -->
 
@@ -1122,7 +1122,7 @@
   <div class="card" style="margin-top:12px;">
     <div class="card-title">دفعات المندوب (استلام وتسديد)</div>
     <div class="subtitle" style="margin-bottom:8px;">الدفعات اللي يرسلها المندوب وتنتظر قرارك (تم/لم يتم الاستلام)، وسجل ما استلمته فعلاً. كله سري بينك وبين المندوب.</div>
-    <div id="agent-cash-log-list"><div class="empty">جاري التحميل...</div></div>
+    <div id="agent-cash-log-list"><div class="empty">جاري التحميل…</div></div>
   </div>
   <div id="agent-accounts-days"></div>
 </div><!-- /view-agent_accounts -->
@@ -1138,7 +1138,7 @@
     </div>
   </div>
   <div class="card">
-    <div id="agent-personal-summary"><div class="empty">جاري التحميل...</div></div>
+    <div id="agent-personal-summary"><div class="empty">جاري التحميل…</div></div>
   </div>
   <div class="card">
     <div class="toggle-group" id="agent-dashboard-tabs" style="margin-bottom:12px;">
@@ -1148,7 +1148,7 @@
       <div class="toggle" data-agenttab="employees" onclick="showAgentDashboardTab('employees')">موظفيني</div>
     </div>
     <div class="subtitle" style="margin-bottom:8px;">هذي الطلبات الموكلة لك حصراً. سجّل كل فاتورة بمجرد ما تستلمها، وبعدين واصل أو غير واصل (مع كتابة السبب).</div>
-    <div id="agent-orders-list"><div class="empty">جاري التحميل...</div></div>
+    <div id="agent-orders-list"><div class="empty">جاري التحميل…</div></div>
   </div>
 </div><!-- /view-delivery_agent -->
 
@@ -1168,9 +1168,9 @@
     <div class="card-title">بيانات دخول الأدمن</div>
     <div class="subtitle" style="margin-bottom:8px;">لحماية المنصة — لازم تكتب اسم المستخدم وكلمة المرور الحاليين بالضبط قبل ما تكدر تغيرهم</div>
     <label>اسم المستخدم الحالي</label><input id="old-admin-username" placeholder="اسم المستخدم الحالي">
-    <label>كلمة المرور الحالية</label><input type="password" id="old-admin-password" placeholder="كلمة المرور الحالية">
+    <label>كلمة المرور الحالية</label><input type="password" id="old-admin-password" autocomplete="current-password" placeholder="كلمة المرور الحالية">
     <label style="margin-top:10px;">اسم المستخدم الجديد</label><input id="new-admin-username" placeholder="اتركه فارغاً إذا ما تريد تغييره">
-    <label>كلمة المرور الجديدة</label><input type="password" id="new-admin-password" placeholder="اتركها فارغة إذا ما تريد تغييرها">
+    <label>كلمة المرور الجديدة</label><input type="password" id="new-admin-password" autocomplete="new-password" placeholder="اتركها فارغة إذا ما تريد تغييرها">
     <div class="auth-error" id="admin-cred-error"></div>
     <button class="btn small" onclick="changeAdminPassword()">تحديث بيانات الدخول</button>
   </div>
@@ -1179,7 +1179,7 @@
 
   <div class="card">
     <div class="card-title">نسخة احتياطية كاملة</div>
-    <div class="subtitle" style="margin-bottom:8px;">تصدير يحمّل ملف JSON فيه كل بيانات المنصة (المحلات، الطلبات، الموظفين، الإعدادات، سجل التدقيق...) — احفظه بمكان آمن. الاسترجاع يعيد كتابة بيانات كل تاجر/طلب موجود بالملف فوق البيانات الحالية بنفس الـ ID، لكنه ما يحذف تلقائياً أي تاجر أو طلب انسوى بعد تاريخ النسخة — هذا الإجراء حساس ولازم يكون آخر حل عند فقدان بيانات فعلي.</div>
+    <div class="subtitle" style="margin-bottom:8px;">تصدير يحمّل ملف JSON فيه كل بيانات المنصة (المحلات، الطلبات، الموظفين، الإعدادات، سجل التدقيق…) — احفظه بمكان آمن. الاسترجاع يعيد كتابة بيانات كل تاجر/طلب موجود بالملف فوق البيانات الحالية بنفس الـ ID، لكنه ما يحذف تلقائياً أي تاجر أو طلب انسوى بعد تاريخ النسخة — هذا الإجراء حساس ولازم يكون آخر حل عند فقدان بيانات فعلي.</div>
     <button class="btn small" onclick="exportPlatformBackupJSON()">تحميل نسخة احتياطية (JSON)</button>
     <input type="file" id="backup-restore-file-input" accept="application/json" style="display:none;" onchange="handleRestoreBackupFile(this)">
   </div>
@@ -1228,7 +1228,7 @@
 </button>
 </div><!-- /app-shell -->
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <!-- Generic confirm modal -->
 <div class="modal-overlay" id="confirm-modal">
@@ -1305,14 +1305,14 @@
   <div class="support-chat-box">
     <div class="support-chat-header">
       <div class="modal-title" id="support-chat-title" style="margin-bottom:0;">الدعم الفني</div>
-      <button class="btn secondary small" onclick="closeSupportChatModal()">✕</button>
+      <button class="btn secondary small" onclick="closeSupportChatModal()" aria-label="إغلاق">✕</button>
     </div>
     <div id="support-chat-end-row" style="display:none; margin-bottom:8px;">
       <button class="btn danger small" onclick="endSupportSession()">إنهاء الجلسة وحذف الرسائل</button>
     </div>
     <div class="support-chat-messages" id="support-chat-messages"></div>
     <div class="support-chat-inputrow">
-      <textarea id="support-chat-input" rows="1" placeholder="اكتب رسالتك هنا..."></textarea>
+      <textarea id="support-chat-input" rows="1" placeholder="اكتب رسالتك هنا…"></textarea>
       <button class="btn small" onclick="sendSupportChatMessage()">إرسال</button>
     </div>
   </div>
@@ -1364,7 +1364,7 @@
     <div class="modal-title" id="approve-modal-title">قبول التاجر — أدخل بيانات الدخول</div>
     <div id="approve-credentials-fields">
       <label>اسم المستخدم</label><input id="approve-username">
-      <label>كلمة المرور</label><input type="password" id="approve-password">
+      <label>كلمة المرور</label><input type="password" id="approve-password" autocomplete="new-password">
       <label>نوع نشاط هذا التاجر</label>
       <select id="approve-type">
         <option value="market">🛒 ماركت — محل بيع منتجات عادي</option>
@@ -1420,7 +1420,7 @@
       <input type="checkbox" id="offer-editor-active" style="width:auto;" checked> العرض مفعّل (ظاهر بالسوق العام)
     </label>
     <label style="margin-top:8px;">المحلات المشمولة بالعرض</label>
-    <input type="text" id="offer-editor-merchant-search" placeholder="دور عن اسم محل..." oninput="renderOfferEditorMerchantList()">
+    <input type="text" id="offer-editor-merchant-search" placeholder="دور عن اسم محل…" oninput="renderOfferEditorMerchantList()">
     <div id="offer-editor-merchant-list" style="max-height:220px; overflow-y:auto; border:1px solid var(--border); border-radius:8px; padding:6px; margin-top:6px;"></div>
     <div class="modal-actions">
       <button class="btn secondary small" onclick="closeOfferEditor()">إلغاء</button>
@@ -1587,7 +1587,7 @@
 <div class="modal-overlay" id="reset-password-modal">
   <div class="modal-box">
     <div class="modal-title" id="reset-password-title">تصفير كلمة المرور</div>
-    <label>كلمة المرور الجديدة</label><input type="password" id="reset-password-input" placeholder="اكتب كلمة مرور جديدة">
+    <label for="reset-password-input">كلمة المرور الجديدة</label><input type="password" id="reset-password-input" autocomplete="new-password" placeholder="اكتب كلمة مرور جديدة">
     <div class="modal-actions">
       <button class="btn secondary small" onclick="closeResetPasswordModal()">إلغاء</button>
       <button class="btn small" onclick="confirmResetPassword()">حفظ</button>
@@ -1658,7 +1658,7 @@
   <div class="modal-box">
     <div class="modal-title">قبول الموظف — بيانات الدخول</div>
     <label>اسم المستخدم</label><input id="approve-emp-username">
-    <label>كلمة المرور</label><input type="password" id="approve-emp-password">
+    <label>كلمة المرور</label><input type="password" id="approve-emp-password" autocomplete="new-password">
     <div class="modal-actions">
       <button class="btn secondary small" onclick="closeApproveEmployeeModal()">إلغاء</button>
       <button class="btn small" onclick="confirmApproveEmployee()">تأكيد</button>
@@ -1674,7 +1674,7 @@
     <label>رقم هاتف الموظف</label><input id="admin-emp-phone" placeholder="07xxxxxxxxx">
     <div id="admin-emp-credentials-fields">
       <label>اسم المستخدم</label><input id="admin-emp-username">
-      <label>كلمة المرور</label><input type="password" id="admin-emp-password">
+      <label>كلمة المرور</label><input type="password" id="admin-emp-password" autocomplete="new-password">
     </div>
     <label style="margin-top:8px;">الصلاحيات — شنو يكدر الموظف يوصله من لوحة الأدمن</label>
     <div id="admin-emp-permissions-box" style="margin-top:4px;"></div>
@@ -1707,7 +1707,7 @@
   <div class="modal-box">
     <div class="modal-title">تسجيل الطلب كـ"غير واصل"</div>
     <label>اكتب سبب الإرجاع (يظهر عند التاجر والأدمن)</label>
-    <textarea id="return-reason-input" rows="3" style="width:100%; padding:8px; font-family:inherit;" placeholder="مثلاً: الزبون ما يرد، أو رفض الاستلام..."></textarea>
+    <textarea id="return-reason-input" rows="3" style="width:100%; padding:8px; font-family:inherit;" placeholder="مثلاً: الزبون ما يرد، أو رفض الاستلام…"></textarea>
     <div class="modal-actions">
       <button class="btn secondary small" onclick="closeReturnReasonModal()">تراجع</button>
       <button class="btn danger small" onclick="confirmReturnOrderGroup()">تأكيد الإرجاع</button>
@@ -1723,7 +1723,7 @@
     <label>اسم شركة/فريق التوصيل</label><input id="agent-company" placeholder="مثلاً: توصيل بغداد السريع">
     <div id="agent-credentials-fields">
       <label>اسم المستخدم</label><input id="agent-username">
-      <label>كلمة المرور</label><input type="password" id="agent-password">
+      <label>كلمة المرور</label><input type="password" id="agent-password" autocomplete="new-password">
     </div>
     <div class="row2">
       <div><label>أجرة التوصيل الافتراضية (د)</label><input type="number" id="agent-delivery-fee" placeholder="مثلاً: 4000"></div>
@@ -1914,7 +1914,7 @@
   <div class="modal-box">
     <div class="modal-title">إلغاء الطلب</div>
     <label>اكتب سبب الإلغاء (يظهر بتقرير الحسابات)</label>
-    <textarea id="cancel-reason-input" rows="3" style="width:100%; padding:8px; font-family:inherit;" placeholder="مثلاً: الزبون ما يرد، أو تعذر الوصول للعنوان..."></textarea>
+    <textarea id="cancel-reason-input" rows="3" style="width:100%; padding:8px; font-family:inherit;" placeholder="مثلاً: الزبون ما يرد، أو تعذر الوصول للعنوان…"></textarea>
     <div class="modal-actions">
       <button class="btn secondary small" onclick="closeCancelReasonModal()">تراجع</button>
       <button class="btn danger small" onclick="confirmCancelOrderGroup()">تأكيد الإلغاء</button>
@@ -1930,7 +1930,7 @@
     <div class="modal-title">تأكيد إلغاء الطلب</div>
     <div class="subtitle" style="margin-bottom:8px;">تأكد أنك اتصلت بالزبون وأكد رغبته بالإلغاء، واكتب ملاحظتك — راح ترسل للإدارة مع سبب الزبون للموافقة النهائية</div>
     <label>ملاحظتك</label>
-    <textarea id="merchant-approve-cancel-note" rows="3" style="width:100%; padding:8px; font-family:inherit;" placeholder="مثلاً: اتصلت بالزبون وأكد رغبته بالإلغاء..."></textarea>
+    <textarea id="merchant-approve-cancel-note" rows="3" style="width:100%; padding:8px; font-family:inherit;" placeholder="مثلاً: اتصلت بالزبون وأكد رغبته بالإلغاء…"></textarea>
     <div class="modal-actions">
       <button class="btn secondary small" onclick="closeMerchantApproveCancelModal()">تراجع</button>
       <button class="btn danger small" onclick="confirmMerchantApproveCancel()">إرسال للإدارة</button>
@@ -2014,7 +2014,7 @@
      e-commerce catalog) instead of every card carrying its full picker UI inline. -->
 <div class="modal-overlay" id="product-detail-modal">
   <div class="modal-box" style="max-width:380px; position:relative; max-height:88vh; overflow-y:auto;">
-    <button class="product-detail-close" onclick="closeProductDetail()">✕</button>
+    <button class="product-detail-close" onclick="closeProductDetail()" aria-label="إغلاق">✕</button>
     <div id="product-detail-content"></div>
   </div>
 </div>
@@ -2064,7 +2064,7 @@
     <div class="modal-title">إلغاء الطلب</div>
     <div class="subtitle" style="margin-bottom:8px;">راح يتواصل معك المحل لتأكيد الإلغاء قبل ما ينهائي — اكتب سبب رغبتك بالإلغاء</div>
     <label>سبب الإلغاء</label>
-    <textarea id="customer-cancel-reason-input" rows="3" style="width:100%; padding:8px; font-family:inherit;" placeholder="مثلاً: غيّرت رأيي، طلبت بالغلط، لقيت سعر أحسن..."></textarea>
+    <textarea id="customer-cancel-reason-input" rows="3" style="width:100%; padding:8px; font-family:inherit;" placeholder="مثلاً: غيّرت رأيي، طلبت بالغلط، لقيت سعر أحسن…"></textarea>
     <div class="modal-actions">
       <button class="btn secondary small" onclick="closeCustomerCancelModal()">تراجع</button>
       <button class="btn danger small" id="customer-cancel-submit-btn" onclick="submitCustomerCancelRequest()">تأكيد الإلغاء</button>
@@ -2108,5 +2108,6 @@
 <script src="js/30-admin-assistant.js"></script>
 <script src="js/31-home-medal.js"></script>
 <script src="js/17-live-refresh-boot.js"></script>
+<script src="js/32-a11y.js"></script>
 </body>
 </html>
