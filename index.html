@@ -511,7 +511,7 @@
       <div class="card">
         <div class="card-title">فلترة الرسوم البيانية</div>
         <div class="subtitle" style="margin-bottom:8px;">اختر محل معين لتشوف رسومه وحده، أو اتركها "كل المنصة" للرسوم العامة</div>
-        <select id="chart-merchant-filter" onchange="changeChartMerchantFilter()"><option value="all">كل المنصة</option></select>
+        <select id="chart-merchant-filter" aria-label="اختر محل للرسوم البيانية" onchange="changeChartMerchantFilter()"><option value="all">كل المنصة</option></select>
       </div>
       <div class="card">
         <div class="card-title" id="chart-orders-title">الطلبات آخر 7 أيام</div>
@@ -546,7 +546,7 @@
       <div class="card">
         <div class="card-title">التسويات المالية اليومية</div>
         <div class="subtitle" style="margin-bottom:8px;">كل يوم صفحة لحاله — تصفح الأيام بالأسهم من غير ما تحدد تاريخ، وبآخر كل صفحة تلاقي مجموع مستحقات التجار ومستحقات المنصة من هذا اليوم بالضبط. تقدر تسكّر (تحذف) صفحة يوم معين لتاجر بعد ما توصل مستحقاته، وتحدد إذا الإغلاق من عند الطرفين أو من عند طرف وحد بس.</div>
-        <select id="ledger-admin-merchant" onchange="changeAdminLedgerMerchant()" style="margin-bottom:10px;"><option value="all">كل التجار</option></select>
+        <select id="ledger-admin-merchant" aria-label="اختر محل" onchange="changeAdminLedgerMerchant()" style="margin-bottom:10px;"><option value="all">كل التجار</option></select>
         <div id="ledger-admin-nav" style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;"></div>
         <div id="d-settlements"><div class="empty">ما فيه عمليات بيع مسجلة</div></div>
       </div>
@@ -986,7 +986,7 @@
       <span class="toggle" onclick="setShippingAmount(750)">750</span>
       <span class="toggle" onclick="setShippingAmount(1000)">1000</span>
     </div>
-    <input type="number" id="shipping-amount" onchange="saveSettings()">
+    <input type="number" id="shipping-amount" aria-label="مبلغ الأجرة (دينار)" onchange="saveSettings()">
   </div>
 
   <div class="card">
@@ -1114,7 +1114,7 @@
   </div>
   <div class="card">
     <div class="card-title">اختر مندوب</div>
-    <select id="agent-accounts-select" onchange="onAgentAccountsSelectChange()" style="width:100%; padding:8px; margin-bottom:10px;"></select>
+    <select id="agent-accounts-select" aria-label="اختر مندوب" onchange="onAgentAccountsSelectChange()" style="width:100%; padding:8px; margin-bottom:10px;"></select>
     <div id="agent-accounts-summary" class="grid3"></div>
     <div id="agent-accounts-actions" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;"></div>
   </div>
@@ -1181,7 +1181,7 @@
     <div class="card-title">نسخة احتياطية كاملة</div>
     <div class="subtitle" style="margin-bottom:8px;">تصدير يحمّل ملف JSON فيه كل بيانات المنصة (المحلات، الطلبات، الموظفين، الإعدادات، سجل التدقيق…) — احفظه بمكان آمن. الاسترجاع يعيد كتابة بيانات كل تاجر/طلب موجود بالملف فوق البيانات الحالية بنفس الـ ID، لكنه ما يحذف تلقائياً أي تاجر أو طلب انسوى بعد تاريخ النسخة — هذا الإجراء حساس ولازم يكون آخر حل عند فقدان بيانات فعلي.</div>
     <button class="btn small" onclick="exportPlatformBackupJSON()">تحميل نسخة احتياطية (JSON)</button>
-    <input type="file" id="backup-restore-file-input" accept="application/json" style="display:none;" onchange="handleRestoreBackupFile(this)">
+    <input type="file" id="backup-restore-file-input" aria-label="ملف النسخة الاحتياطية" accept="application/json" style="display:none;" onchange="handleRestoreBackupFile(this)">
   </div>
 
   <div class="card">
@@ -1406,7 +1406,7 @@
     <input id="offer-editor-name" placeholder="مثلاً: عروض الجمعة">
     <label>صورة العرض</label>
     <div id="offer-editor-image-preview" style="margin-bottom:6px;"></div>
-    <input type="file" accept="image/*" id="offer-editor-image-file" onchange="setOfferEditorImage(this)">
+    <input type="file" accept="image/*" id="offer-editor-image-file" aria-label="صورة العرض" onchange="setOfferEditorImage(this)">
     <label style="margin-top:8px; display:flex; align-items:center; gap:6px;">
       <input type="checkbox" id="offer-editor-permanent" style="width:auto;" checked onchange="toggleOfferEditorDates()"> عرض دائم (بلا تاريخ انتهاء)
     </label>
