@@ -170,17 +170,16 @@ async function initStorage() {
         await updatePassword(auth.currentUser, newPassword);
         return true;
       },
-      // Changing a merchant/employee's REAL Firebase Auth password can only be done from a
-      // trusted server, never from another user's browser — the client SDK only allows a user
-      // to change their own password. This calls the 'resetUserPassword' Cloud Function (see
-      // /functions in the project — must be deployed once with `firebase deploy --only functions`)
-      // which uses the Admin SDK to do it for real. It proves the caller is really the admin by
-      // sending the same admin username + password hash this app already trusts for admin login;
-      // the function independently re-checks those against Firestore before touching anything.
-      async resetAuthPassword(targetUsername, newPassword) {
-        const call = httpsCallable(functionsApi, 'resetUserPassword');
-        const res = await call({ targetUsername, newPassword }); // authenticated by the caller's Firebase ID token — never by a password hash
-        return res.data; // { updatedAuth: true, uid } or { updatedAuth: false } if no real account existed yet
+      // تغيير كلمة مرور حساب آخر لازم يصير من سيرفر موثوق: Cloudflare Worker بمجلد tajerly-reset-password.
+      async resetAuthPassword(targetUid, newPassword) {
+        const RESET_URL = 'https://tajerly-reset-password.ahmedqusay501.workers.dev/'; // رابط الـ Worker بعد النشر
+        const res = await fetch(RESET_URL, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + await auth.currentUser.getIdToken() },
+          body: JSON.stringify({ targetUid, newPassword })
+        });
+        if (!res.ok) throw new Error('reset-password ' + res.status + ' ' + await res.text());
+        return res.json();
       },
       async getPublicDoc(collectionName, uid) {
         const snap = await getDoc(doc(db, collectionName, uid));

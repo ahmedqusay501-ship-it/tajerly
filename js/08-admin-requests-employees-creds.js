@@ -1489,13 +1489,9 @@ async function confirmResetPassword() {
     const saveBtn = document.querySelector('#reset-password-modal .btn:not(.secondary)');
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'جاري التغيير...'; }
     try {
-      const targetUsername = target.username;
-      const result = await window.authApi.resetAuthPassword(targetUsername, newPassword);
-      if (!result || !result.updatedAuth) {
-        // No real Firebase Auth account found for this username after all — fall through and
-        // just update the local hash below, same as a legacy account.
-        console.warn('resetUserPassword: no matching Firebase Auth account, only updating local hash.');
-      }
+      const result = await window.authApi.resetAuthPassword(target.authUid, newPassword);
+      // لا نعرض نجاح إذا ما تغيرت كلمة الدخول الفعلية
+      if (!result || !result.updatedAuth) throw new Error('auth-account-not-found');
     } catch (err) {
       if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'حفظ'; }
       console.error('Real password reset failed:', err);

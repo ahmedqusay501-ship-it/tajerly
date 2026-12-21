@@ -113,6 +113,8 @@ function restoreSession() {
   } catch (e) { return false; }
 
   if (saved.role === 'admin') {
+    // بدون هذا السطر كان تصفير كلمة المرور يرفض بعد أي تحديث للصفحة
+    adminSessionCreds = { username: data.settings.adminUsername };
     enterApp('admin');
     return true;
   }
