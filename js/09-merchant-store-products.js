@@ -459,6 +459,11 @@ function removeProductImage(merchantId, productId, index) {
   const p = m && m.products.find(x => x.id === productId);
   if (!p || !Array.isArray(p.images)) return;
   p.images.splice(index, 1);
+  // Keep each color pointing at the same photo after the indexes shift.
+  (p.colors || []).forEach(c => {
+    if (c.imageIndex === index) delete c.imageIndex;
+    else if (c.imageIndex > index) c.imageIndex--;
+  });
   p.image = p.images[0] || null;
   saveData();
   renderMerchantPanel();
@@ -511,6 +516,7 @@ function vbListHtml(scope) {
         <span class="size-chip-stock">${total === null ? 'كمية غير محدودة' : 'المجموع: ' + total}</span>
         <button type="button" class="btn danger small" style="margin:0 auto 0 0;" onclick="vbRemoveColor('${scope}', ${i})">حذف اللون</button>
       </div>
+      ${vbPhotoPickerHtml(scope, i)}
       <div class="size-chip-add-row">
         <input id="vb-size-${scope}-${i}" placeholder="مقاس: 42 أو L (تكدر تكتب عدة مقاسات بفاصلة: 40,41,42)" onkeydown="if(event.key==='Enter'){event.preventDefault();vbAddSize('${scope}', ${i});}">
         <input type="number" id="vb-sq-${scope}-${i}" placeholder="الكمية" style="max-width:90px;" min="0" onkeydown="if(event.key==='Enter'){event.preventDefault();vbAddSize('${scope}', ${i});}">
@@ -521,6 +527,30 @@ function vbListHtml(scope) {
         : `<div class="product-sizes-label" style="cursor:pointer;" onclick="vbEditColorStock('${scope}', ${i})">بدون مقاسات — كمية هذا اللون: <b>${vbQtyLabel(c.stock)}</b> (اضغط للتعديل)</div>`}
     </div>`;
   }).join('');
+}
+
+// Which of the product's photos belongs to this color (saved products only — a new product's
+// photos aren't processed until it's added).
+function vbPhotoPickerHtml(scope, i) {
+  if (!scope.startsWith('p:')) return '';
+  const [, mid, pid] = scope.split(':').map(Number);
+  const m = data.merchants.find(x => x.id === mid);
+  const p = m && m.products.find(x => x.id === pid);
+  if (!p || !p.images || !p.images.length) return '';
+  const chosen = p.colors[i].imageIndex;
+  return `
+    <div class="product-sizes-label">صورة هذا اللون (اضغط على الصورة، واضغط مرة ثانية للإلغاء)</div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">${p.images.map((img, j) => `
+      <button type="button" aria-pressed="${j === chosen}" aria-label="الصورة ${j + 1}" onclick="vbSetColorImage('${scope}', ${i}, ${j})"
+        style="padding:0; width:48px; height:48px; border-radius:8px; overflow:hidden; cursor:pointer; background:none; border:3px solid ${j === chosen ? '#10B981' : 'transparent'};">
+        <img src="${imgSrc(img)}" alt="" style="width:100%; height:100%; object-fit:cover;"></button>`).join('')}
+    </div>`;
+}
+function vbSetColorImage(scope, i, j) {
+  const c = (vbColors(scope) || [])[i];
+  if (!c) return;
+  if (c.imageIndex === j) delete c.imageIndex; else c.imageIndex = j;
+  vbCommit(scope);
 }
 
 function colorVariantBuilderHtml(scope) {

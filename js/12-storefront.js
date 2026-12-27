@@ -110,6 +110,21 @@ function pickStoreSize(productId, el, sizeVal) {
   if (!row) return;
   Array.from(row.children).forEach(chip => chip.classList.toggle('selected', chip === el));
 }
+// The photo the merchant linked to the picked color (index into p.images), or null if none.
+function colorImageIndex(p) {
+  const c = (p.colors || []).find(x => x.name === selectedProductColor[p.id]);
+  return c && p.images && p.images[c.imageIndex] ? c.imageIndex : null;
+}
+// Shows photo `index` on the product page (main image + strip) or the landing-page slider.
+function showProductPhoto(p, index, smooth) {
+  selectedProductImage[p.id] = index;
+  const img = document.getElementById(`store-img-${p.id}`);
+  if (img) img.src = p.images[index];
+  const strip = document.getElementById(`store-strip-${p.id}`);
+  if (strip) Array.from(strip.children).forEach((el, i) => el.classList.toggle('selected', i === index));
+  const slide = document.querySelectorAll('#product-landing-root .store-slide')[index];
+  if (slide) slide.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'nearest', inline: 'start' });
+}
 function pickStoreColor(productId, el, colorName) {
   if (el.classList.contains('disabled')) return;
   selectedProductColor[productId] = colorName;
@@ -125,16 +140,14 @@ function pickStoreColor(productId, el, colorName) {
     ensureProductSelection(p);
     block.outerHTML = storeSizesBlockHtml(p);
   }
+  const index = p ? colorImageIndex(p) : null;
+  if (index !== null) showProductPhoto(p, index, true);
 }
 function pickStoreImage(merchantId, productId, index) {
   const m = data.merchants.find(x => x.id === merchantId);
   const p = m && m.products.find(x => x.id === productId);
   if (!p || !p.images || !p.images[index]) return;
-  selectedProductImage[productId] = index;
-  const img = document.getElementById(`store-img-${productId}`);
-  if (img) img.src = p.images[index];
-  const strip = document.getElementById(`store-strip-${productId}`);
-  if (strip) Array.from(strip.children).forEach((el, i) => el.classList.toggle('selected', i === index));
+  showProductPhoto(p, index, true);
 }
 
 // Compact grid card shown in the store listing (عامودي) — thumbnail, name, and an "أضف
@@ -554,9 +567,9 @@ function renderProductDetailContent(p, color, m) {
   ensureProductImages(p);
   ensureProductVariants(p);
   const outOfStock = productOutOfStock(p);
-  const shownIndex = selectedProductImage[p.id] || 0;
-  const mainImg = p.images[shownIndex] || p.images[0];
   ensureProductSelection(p);
+  const shownIndex = selectedProductImage[p.id] ?? colorImageIndex(p) ?? 0;
+  const mainImg = p.images[shownIndex] || p.images[0];
   setProductJsonLd(m, p);
   return `
     <div class="product-detail-main-img-wrap">
@@ -1035,4 +1048,6 @@ function renderProductLandingBody() {
       <button class="btn" style="background:${disabled ? '' : color};" ${disabled ? 'disabled' : ''} onclick="landingOrderNow(${m.id}, ${p.id})">${outOfStock ? 'غير متوفر' : (closed ? 'مغلق حالياً' : 'اطلب الآن')}</button>
     </div>
   `;
+  const colorIndex = colorImageIndex(p);
+  if (colorIndex) showProductPhoto(p, colorIndex, false);
 }
