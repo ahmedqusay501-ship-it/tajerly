@@ -37,6 +37,24 @@ function showMerchantDashTab(id) {
   }
 }
 
+// تغيير اسم المتجر من تبويب "متجري" (التاجر أو موظفه بصلاحية المتجر)
+async function saveShopName(merchantId) {
+  const m = data.merchants.find(x => x.id === merchantId);
+  const input = document.getElementById(`shop-name-${merchantId}`);
+  if (!m || !input) return;
+  const name = input.value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
+  if (name.length < 2 || name.length > 60) { showToast('اسم المتجر لازم يكون من 2 إلى 60 حرف'); return; }
+  if (name === m.shop) { showToast('هذا نفس الاسم الحالي'); return; }
+  const key = v => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  if (data.merchants.some(x => x.id !== m.id && key(x.shop) === key(name))) { showToast('هذا الاسم مستخدم لمتجر ثاني'); return; }
+  const oldName = m.shop;
+  m.shop = name;
+  if (await saveData() === false) { m.shop = oldName; renderMerchantPanel(); return; }
+  if (currentRole === 'merchant') document.getElementById('topbar-name').textContent = name;
+  renderMerchantPanel();
+  showToast('تم تغيير اسم المتجر');
+}
+
 // ملخص سريع لأول شاشة — كل رقم يظهر بس لصاحب صلاحيته
 function merchantHomeHtml(m) {
   const stat = (num, label, tab) => `<div class="stat" style="cursor:pointer;" onclick="showMerchantDashTab('${tab}')"><div class="stat-num">${num}</div><div class="stat-label">${label}</div></div>`;

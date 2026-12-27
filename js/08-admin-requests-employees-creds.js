@@ -1738,6 +1738,12 @@ function renderMerchantPanel() {
           : `<div class="subtitle" style="margin-top:8px;">الرابط يشتغل بعد ما يفعّل الأدمن متجرك.</div>
         <button class="btn secondary small" style="margin-top:8px;" onclick="openMerchantPreview(${m.id})">عاين متجرك</button>`}
       </div>
+      <div class="card">
+        <div class="card-title">اسم المتجر</div>
+        <div class="subtitle" style="margin-bottom:8px;">يظهر للزبائن بصفحة متجرك وبالسوق. رابط متجرك ما يتغير.</div>
+        <input type="text" id="shop-name-${m.id}" maxlength="60" value="${esc(m.shop)}" style="margin-bottom:8px;">
+        <button class="btn secondary small" onclick="saveShopName(${m.id})">حفظ الاسم</button>
+      </div>
       ${m.type === 'restaurant' ? `
       <div class="card">
         <div class="card-title">ساعات عمل المطعم</div>
