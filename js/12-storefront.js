@@ -169,7 +169,7 @@ function renderStoreProductCardGrid(p, color, m) {
       </div>
       <div class="store-product-card-info">
         <div class="store-product-card-name">${esc(p.name)}</div>
-        <div class="store-product-card-price">${fmtNum(p.price)} د</div>
+        <div class="store-product-card-price">${oldPriceHtml(p)}${fmtNum(p.price)} د</div>
         <button class="btn small ${disabled ? 'secondary' : ''}" style="width:100%; margin-top:6px;" ${disabled ? 'disabled' : ''} onclick="event.stopPropagation(); addToCart(${m.id}, ${p.id})">${disabled ? (closed ? 'مغلق حالياً' : 'غير متوفر') : 'أضف للسلة'}</button>
       </div>
     </div>
@@ -191,7 +191,7 @@ function renderStoreProductCardList(p, color, m) {
       <div class="store-product-row-img">
         ${img ? `<img src="${imgSrc(img)}" loading="lazy" decoding="async">` : `<div class="thumb-placeholder"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="4" width="18" height="16" rx="2" stroke="#94A3B8" stroke-width="1.6"/><circle cx="8.5" cy="9.5" r="1.5" fill="#94A3B8"/><path d="M21 16l-5.5-5.5a1.5 1.5 0 0 0-2.12 0L4 19" stroke="#94A3B8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`}
       </div>
-      <div class="store-product-row-name">${esc(p.name)}<div class="store-product-row-price">${fmtNum(p.price)} د</div></div>
+      <div class="store-product-row-name">${esc(p.name)}<div class="store-product-row-price">${oldPriceHtml(p)}${fmtNum(p.price)} د</div></div>
       <button class="btn small ${disabled ? 'secondary' : ''}" ${disabled ? 'disabled' : ''} onclick="event.stopPropagation(); addToCart(${m.id}, ${p.id})">${disabled ? (closed ? 'مغلق حالياً' : 'غير متوفر') : 'أضف للسلة'}</button>
     </div>
   `;
@@ -581,7 +581,7 @@ function renderProductDetailContent(p, color, m) {
       </div>
     ` : ''}
     <div class="product-detail-name">${esc(p.name)} <button class="btn secondary small" style="padding:3px 10px; font-size:12px;" onclick="shareProduct(${m.id}, ${p.id})" aria-label="شارك المنتج">↗ شارك</button></div>
-    <div class="product-detail-price">${fmtNum(p.price)} د ${outOfStock ? '<span class="badge rejected">نفدت الكمية</span>' : ''}</div>
+    <div class="product-detail-price">${oldPriceHtml(p)}${fmtNum(p.price)} د ${outOfStock ? '<span class="badge rejected">نفدت الكمية</span>' : ''}</div>
     ${!isMerchantOpenNow(m) ? `<div class="empty" style="margin:6px 0;">🕓 هذا المطعم مغلق حالياً — تقدر تشوف القائمة بس ما تقدر تطلب${nextOpenTimeLabel(m) ? ` (${nextOpenTimeLabel(m)})` : ' لين يفتح'}</div>` : ''}
     ${(() => { const avg = productAvgRating(p); return avg !== null ? `<div class="store-product-card-rating"><span class="stars-row">${starsHtml(avg)}</span> ${avg} من 5 (${p.reviews.length} تقييم)</div>` : `<div class="store-product-card-rating">لا يوجد تقييمات بعد — كن أول من يقيّم</div>`; })()}
     ${p.description ? `<div class="product-desc">${esc(p.description)}</div>` : ''}
@@ -1031,7 +1031,7 @@ function renderProductLandingBody() {
       ${gallery}
       <h1 class="landing-title">${esc(p.name)}</h1>
       ${avg !== null ? `<div class="store-product-card-rating"><span class="stars-row">${starsHtml(avg)}</span> ${avg} من 5 (${p.reviews.length} تقييم)</div>` : ''}
-      <div class="landing-price" style="color:${color};">${fmtNum(p.price)} د ${outOfStock ? '<span class="badge rejected">نفدت الكمية</span>' : ''}</div>
+      <div class="landing-price" style="color:${color};">${oldPriceHtml(p)}${fmtNum(p.price)} د ${outOfStock ? '<span class="badge rejected">نفدت الكمية</span>' : ''}</div>
       ${closed ? `<div class="empty" style="margin:6px 0;">🕓 المتجر مغلق حالياً${nextOpenTimeLabel(m) ? ` (${nextOpenTimeLabel(m)})` : ''}</div>` : ''}
       ${storeVariantPickersHtml(p)}
       <button class="btn landing-cta" style="background:${disabled ? '' : color};" ${disabled ? 'disabled' : ''} onclick="landingOrderNow(${m.id}, ${p.id})">${outOfStock ? 'غير متوفر' : (closed ? 'المتجر مغلق حالياً' : 'اطلب الآن')}</button>
@@ -1044,7 +1044,7 @@ function renderProductLandingBody() {
       ${renderProductReviewsSection(p, m)}
     </div>
     <div class="landing-sticky">
-      <div class="landing-sticky-price" style="color:${color};">${fmtNum(p.price)} د</div>
+      <div class="landing-sticky-price" style="color:${color};">${oldPriceHtml(p)}${fmtNum(p.price)} د</div>
       <button class="btn" style="background:${disabled ? '' : color};" ${disabled ? 'disabled' : ''} onclick="landingOrderNow(${m.id}, ${p.id})">${outOfStock ? 'غير متوفر' : (closed ? 'مغلق حالياً' : 'اطلب الآن')}</button>
     </div>
   `;

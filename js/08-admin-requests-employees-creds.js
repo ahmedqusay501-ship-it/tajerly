@@ -1842,6 +1842,7 @@ function renderMerchantPanel() {
         <div class="card-title">إضافة منتج</div>
         <label>اسم المنتج</label><input id="p-name-${m.id}" placeholder="قميص قطن">
         <label>السعر (دينار)</label><input type="number" id="p-price-${m.id}" placeholder="15000">
+        <label>السعر السابق (اختياري، يطلع مشطوب)</label><input type="number" id="p-oldprice-${m.id}" placeholder="20000">
         <label>وصف القطعة (اختياري)</label><textarea id="p-desc-${m.id}" placeholder="مثلاً: قماش قطن 100%، صناعة تركية، مناسب لكل الفصول"></textarea>
         <label>الألوان والمقاسات (اختياري) — أضف كل لون مرة وحدة، وبعدها أضف مقاسات هذا اللون وكمية كل مقاس. كل لون له مقاساته وكمياته المستقلة</label>
         ${colorVariantBuilderHtml(`d:${m.id}`)}
@@ -1860,6 +1861,7 @@ function renderMerchantPanel() {
           ${m.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}
         </select>` : ''}
         <label>صور المنتج (اختياري) — تكدر تختار أكثر من صورة مرة وحدة (حتى 5 صور)</label>
+        ${whiteBgOptionHtml(`p-white-${m.id}`)}
         <input type="file" accept="image/*" multiple id="p-image-${m.id}">
         <button class="btn" onclick="addProduct(${m.id})">إضافة المنتج</button>
       </div>

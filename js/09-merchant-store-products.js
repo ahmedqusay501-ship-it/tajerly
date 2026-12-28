@@ -435,7 +435,8 @@ function editSizeStockOnProduct(merchantId, productId, index) {
   saveData();
   renderMerchantPanel();
 }
-async function addProductImages(merchantId, productId) {
+async function addProductImages(merchantId, productId) { return oneProductUpload(() => addProductImagesNow(merchantId, productId)); }
+async function addProductImagesNow(merchantId, productId) {
   const m = data.merchants.find(x => x.id === merchantId);
   const p = m && m.products.find(x => x.id === productId);
   const input = document.getElementById(`edit-image-add-${productId}`);
@@ -445,11 +446,18 @@ async function addProductImages(merchantId, productId) {
   if (room <= 0) { showToast(`ما تكدر تضيف أكثر من ${MAX_PRODUCT_IMAGES} صور بالمنتج الوحد`); input.value = ''; return; }
   const files = Array.from(input.files).slice(0, room);
   if (input.files.length > room) showToast(`تم اعتماد ${room} صور بس (وصلت للحد الأقصى ${MAX_PRODUCT_IMAGES})`);
+  const white = !!document.getElementById(`edit-white-${productId}`)?.checked;
+  const added = [];
   for (const file of files) {
-    try { p.images.push(await resizeImageFile(file, 500, 0.75)); }
+    try { added.push(await productImageFile(file, white)); }
     catch (e) { /* skip this one */ }
   }
-  p.image = p.images[0] || null;
+  // Data may have been reloaded while we waited; add to the current product object.
+  const current = data.merchants.find(x => x.id === merchantId)?.products.find(x => x.id === productId);
+  if (!current) return;
+  ensureProductImages(current);
+  current.images.push(...added.slice(0, MAX_PRODUCT_IMAGES - current.images.length));
+  current.image = current.images[0] || null;
   input.value = '';
   saveData();
   renderMerchantPanel();
@@ -637,6 +645,7 @@ function renderProductList(m) {
       <div class="list-item" style="align-items:flex-start; flex-direction:column; gap:6px;">
         <label>اسم المنتج</label><input id="edit-name-${p.id}" value="${esc(p.name)}">
         <label>السعر (دينار)</label><input type="number" id="edit-price-${p.id}" value="${p.price}">
+        <label>السعر السابق (اختياري، يطلع مشطوب)</label><input type="number" id="edit-oldprice-${p.id}" value="${p.oldPrice || ''}">
         <label>وصف القطعة (اختياري)</label><textarea id="edit-desc-${p.id}">${esc(p.description || '')}</textarea>
         <label>الألوان — لكل لون أضف مقاساته وكمية كل مقاس (اضغط على أي مقاس لتعديل كميته)</label>
         ${colorVariantBuilderHtml(`p:${m.id}:${p.id}`)}
@@ -664,6 +673,7 @@ function renderProductList(m) {
             </div>`).join('')}
         </div>
         ${p.images.length < MAX_PRODUCT_IMAGES ? `
+        ${whiteBgOptionHtml(`edit-white-${p.id}`)}
         <input type="file" accept="image/*" multiple id="edit-image-add-${p.id}" onchange="addProductImages(${m.id}, ${p.id})">
         ` : `<span class="subtitle" style="margin:0;">وصلت للحد الأقصى (${MAX_PRODUCT_IMAGES} صور) — احذف وحدة عشان تضيف غيرها</span>`}
         <div>
@@ -865,6 +875,9 @@ function saveProductEdit(merchantId, productId) {
   const stockRaw = document.getElementById(`edit-stock-${productId}`).value.trim();
   if (!name || !price || price <= 0) { showToast('عبي اسم المنتج والسعر (لازم يكون رقم أكبر من صفر)'); return; }
   p.name = name;
+  const oldPrice = parseFloat(document.getElementById(`edit-oldprice-${productId}`).value) || null;
+  if (oldPrice && oldPrice <= price) { showToast('السعر السابق لازم يكون أكبر من الحالي'); return; }
+  p.oldPrice = oldPrice;
   p.price = price;
   if (descInput) p.description = descInput.value.trim();
   p.stock = stockRaw === '' ? null : (parseInt(stockRaw) || 0);

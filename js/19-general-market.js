@@ -179,7 +179,7 @@ function renderMarketProductCard(p, m) {
       </div>
       <div class="store-product-card-info">
         <div class="store-product-card-name">${esc(p.name)}</div>
-        <div class="store-product-card-price">${fmtNum(p.price)} د</div>
+        <div class="store-product-card-price">${oldPriceHtml(p)}${fmtNum(p.price)} د</div>
         ${avg !== null ? `<div class="store-product-card-rating"><span class="stars-row">${starsHtml(avg)}</span> ${avg} (${p.reviews.length})</div>` : ''}
         <div class="store-product-card-shop" onclick="event.stopPropagation(); location.href=${jsAttr(storeLinkUrl(m))}">🏬 ${esc(m.shop)}</div>
       </div>

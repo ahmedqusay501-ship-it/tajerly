@@ -662,8 +662,9 @@ function renderMerchantOrders(m) {
   return rows + pager;
 }
 
-async function addProduct(merchantId) {
-  const m = data.merchants.find(x => x.id === merchantId);
+async function addProduct(merchantId) { return oneProductUpload(() => addProductNow(merchantId)); }
+async function addProductNow(merchantId) {
+  let m = data.merchants.find(x => x.id === merchantId);
   const nameInput = document.getElementById(`p-name-${merchantId}`);
   const priceInput = document.getElementById(`p-price-${merchantId}`);
   const descInput = document.getElementById(`p-desc-${merchantId}`);
@@ -673,6 +674,8 @@ async function addProduct(merchantId) {
   const name = nameInput.value.trim();
   const price = parseFloat(priceInput.value);
   const description = descInput.value.trim();
+  const oldPriceInput = document.getElementById(`p-oldprice-${merchantId}`);
+  const oldPrice = parseFloat(oldPriceInput.value) || null;
   const colors = JSON.parse(JSON.stringify(draftProductColors[merchantId] || []));
   // Sizes live inside each color; the top-level size list is only for products with no colors.
   const sizes = colors.length ? [] : (draftProductSizes[merchantId] || []).slice();
@@ -681,6 +684,8 @@ async function addProduct(merchantId) {
   const categoryId = categorySelect && categorySelect.value ? parseInt(categorySelect.value) : null;
   if (!name || !price || price <= 0) { showToast('عبي اسم المنتج والسعر (لازم يكون رقم أكبر من صفر)'); return; }
 
+  if (oldPrice && oldPrice <= price) { showToast('السعر السابق لازم يكون أكبر من الحالي'); return; }
+
   // Multiple photos per product — capped at MAX_PRODUCT_IMAGES so one product can't blow up
   // the merchant's whole document (all of a merchant's products live in one Firestore doc,
   // which has a hard 1MB size limit shared across everything else on their storefront).
@@ -688,15 +693,20 @@ async function addProduct(merchantId) {
   if (imageInput.files && imageInput.files.length) {
     const files = Array.from(imageInput.files).slice(0, MAX_PRODUCT_IMAGES);
     if (imageInput.files.length > MAX_PRODUCT_IMAGES) showToast(`تم اعتماد أول ${MAX_PRODUCT_IMAGES} صور بس`);
+    // Read once: the panel may redraw while photos are processing.
+    const white = !!document.getElementById(`p-white-${merchantId}`)?.checked;
     for (const file of files) {
-      try { images.push(await resizeImageFile(file, 500, 0.75)); }
+      try { images.push(await productImageFile(file, white)); }
       catch (e) { /* skip this one, keep the rest */ }
     }
   }
 
-  m.products.push({id: genId(), name, price, image: images[0] || null, images, description, sizes, colors, stock, categoryId});
+  // Data may have been reloaded while we waited; add to the current merchant object.
+  m = data.merchants.find(x => x.id === merchantId);
+  if (!m) return;
+  m.products.push({id: genId(), name, price, oldPrice, image: images[0] || null, images, description, sizes, colors, stock, categoryId});
   const saved = await saveData();
-  nameInput.value = ''; priceInput.value = ''; descInput.value = ''; stockInput.value = ''; imageInput.value = '';
+  nameInput.value = ''; priceInput.value = ''; oldPriceInput.value = ''; descInput.value = ''; stockInput.value = ''; imageInput.value = '';
   draftProductSizes[merchantId] = [];
   draftProductColors[merchantId] = [];
   if (categorySelect) categorySelect.value = '';
