@@ -693,10 +693,16 @@ async function addProductNow(merchantId) {
   if (imageInput.files && imageInput.files.length) {
     const files = Array.from(imageInput.files).slice(0, MAX_PRODUCT_IMAGES);
     if (imageInput.files.length > MAX_PRODUCT_IMAGES) showToast(`تم اعتماد أول ${MAX_PRODUCT_IMAGES} صور بس`);
-    for (const file of files) {
-      try { images.push(await storeImage(await resizeImageFile(file, 500, 0.75))); }
+    const kept = [];
+    for (const [i, file] of files.entries()) {
+      try { images.push(await storeImage(await resizeImageFile(file, 500, 0.75))); kept.push(i); }
       catch (e) { /* skip this one, keep the rest */ }
     }
+    // A skipped photo shifts the ones after it.
+    colors.forEach(c => {
+      const k = kept.indexOf(c.imageIndex);
+      if (k < 0) delete c.imageIndex; else c.imageIndex = k;
+    });
   }
 
   // Data may have been reloaded while we waited; add to the current merchant object.

@@ -536,21 +536,32 @@ function vbListHtml(scope) {
   }).join('');
 }
 
-// Which of the product's photos belongs to this color (saved products only — a new product's
-// photos aren't processed until it's added).
+// Which photo belongs to this color: a saved product's photos, or (new product) the files picked so far.
+function vbPhotoSources(scope) {
+  const [kind, mid, pid] = scope.split(':');
+  if (kind === 'd') {
+    const input = document.getElementById(`p-image-${mid}`);
+    return Array.from((input && input.files) || []).slice(0, MAX_PRODUCT_IMAGES).map(f => URL.createObjectURL(f));
+  }
+  const m = data.merchants.find(x => x.id === Number(mid));
+  const p = m && m.products.find(x => x.id === Number(pid));
+  return ((p && p.images) || []).map(imgSrc);
+}
+// A new photo selection invalidates the old links.
+function vbDraftPhotosChanged(mid) {
+  (draftProductColors[mid] || []).forEach(c => delete c.imageIndex);
+  vbCommit(`d:${mid}`);
+}
 function vbPhotoPickerHtml(scope, i) {
-  if (!scope.startsWith('p:')) return '';
-  const [, mid, pid] = scope.split(':').map(Number);
-  const m = data.merchants.find(x => x.id === mid);
-  const p = m && m.products.find(x => x.id === pid);
-  if (!p || !p.images || !p.images.length) return '';
-  const chosen = p.colors[i].imageIndex;
+  const photos = vbPhotoSources(scope);
+  if (!photos.length) return '';
+  const chosen = vbColors(scope)[i].imageIndex;
   return `
     <div class="product-sizes-label">صورة هذا اللون (اضغط على الصورة، واضغط مرة ثانية للإلغاء)</div>
-    <div style="display:flex; gap:6px; flex-wrap:wrap;">${p.images.map((img, j) => `
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">${photos.map((src, j) => `
       <button type="button" aria-pressed="${j === chosen}" aria-label="الصورة ${j + 1}" onclick="vbSetColorImage('${scope}', ${i}, ${j})"
         style="padding:0; width:48px; height:48px; border-radius:8px; overflow:hidden; cursor:pointer; background:none; border:3px solid ${j === chosen ? '#10B981' : 'transparent'};">
-        <img src="${imgSrc(img)}" alt="" style="width:100%; height:100%; object-fit:cover;"></button>`).join('')}
+        <img src="${src}" alt="" style="width:100%; height:100%; object-fit:cover;"></button>`).join('')}
     </div>`;
 }
 function vbSetColorImage(scope, i, j) {
