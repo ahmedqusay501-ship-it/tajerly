@@ -147,6 +147,9 @@ function pickStoreImage(merchantId, productId, index) {
   const m = data.merchants.find(x => x.id === merchantId);
   const p = m && m.products.find(x => x.id === productId);
   if (!p || !p.images || !p.images[index]) return;
+  const color = (p.colors || []).find(c => c.imageIndex === index && !colorDepleted(c));
+  const chip = color && Array.from(document.getElementById(`color-chip-row-${productId}`)?.children || [])[p.colors.indexOf(color)];
+  if (chip) pickStoreColor(productId, chip, color.name);
   showProductPhoto(p, index, true);
 }
 
@@ -276,7 +279,7 @@ function renderStoreFilterChips(m) {
       <div class="store-cat-icon-label">${esc(label)}</div>
     </div>`;
   };
-  return `<div class="store-cat-icons-row">${item('all', 'الكل', '', '🛍')}${m.categories.map(c => item(c.id, c.name, c.image, esc((c.name || '?').trim().charAt(0)))).join('')}</div>`;
+  return `<div class="store-cat-icons-row">${item('all', 'الكل', '', '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>')}${m.categories.map(c => item(c.id, c.name, c.image, esc((c.name || '?').trim().charAt(0)))).join('')}</div>`;
 }
 
 // ---------- BANNER SLIDER (سلايدر العروض) ----------
@@ -572,6 +575,7 @@ function renderProductDetailContent(p, color, m) {
   const mainImg = p.images[shownIndex] || p.images[0];
   setProductJsonLd(m, p);
   return `
+    <div class="pd-grid"><div>
     <div class="product-detail-main-img-wrap">
       ${mainImg ? `<img id="store-img-${p.id}" src="${imgSrc(mainImg)}">` : `<div class="thumb-placeholder"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="4" width="18" height="16" rx="2" stroke="#94A3B8" stroke-width="1.6"/><circle cx="8.5" cy="9.5" r="1.5" fill="#94A3B8"/><path d="M21 16l-5.5-5.5a1.5 1.5 0 0 0-2.12 0L4 19" stroke="#94A3B8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`}
     </div>
@@ -580,6 +584,7 @@ function renderProductDetailContent(p, color, m) {
         ${p.images.map((img, i) => `<img src="${imgSrc(img)}" loading="lazy" decoding="async" class="${i === shownIndex ? 'selected' : ''}" onclick="pickStoreImage(${m.id}, ${p.id}, ${i})">`).join('')}
       </div>
     ` : ''}
+    </div><div>
     <div class="product-detail-name">${esc(p.name)} <button class="btn secondary small" style="padding:3px 10px; font-size:12px;" onclick="shareProduct(${m.id}, ${p.id})" aria-label="شارك المنتج">↗ شارك</button></div>
     <div class="product-detail-price">${oldPriceHtml(p)}${fmtNum(p.price)} د ${outOfStock ? '<span class="badge rejected">نفدت الكمية</span>' : ''}</div>
     ${!isMerchantOpenNow(m) ? `<div class="empty" style="margin:6px 0;">🕓 هذا المطعم مغلق حالياً — تقدر تشوف القائمة بس ما تقدر تطلب${nextOpenTimeLabel(m) ? ` (${nextOpenTimeLabel(m)})` : ' لين يفتح'}</div>` : ''}
@@ -593,6 +598,7 @@ function renderProductDetailContent(p, color, m) {
           ? `<button class="btn secondary" disabled style="width:100%;">المطعم مغلق حالياً</button>`
           : `<button class="btn" style="background:${color}; width:100%;" onclick="addToCart(${m.id}, ${p.id})">أضف للسلة</button>`)}
     </div>
+    </div></div>
     ${renderRelatedProducts(p, m, color)}
     ${renderProductReviewsSection(p, m)}
   `;

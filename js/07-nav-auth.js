@@ -176,9 +176,10 @@ function showView(id) {
 // The dashboard is split into sections (overview / charts / merchants / settlements)
 // instead of stacking everything on one long page. currentDashTab remembers which
 // section is open so re-renders (e.g. from the 5s live-refresh poll) don't reset it.
-let currentDashTab = 'overview';
+let currentDashTab = (() => { try { return sessionStorage.getItem('tajerly-atab') || 'overview'; } catch (e) { return 'overview'; } })();
 function showDashboardTab(id) {
   currentDashTab = id;
+  try { sessionStorage.setItem('tajerly-atab', id); } catch (e) {}
   document.querySelectorAll('#dash-subnav .toggle').forEach(b => b.classList.toggle('selected', b.dataset.dashtab === id));
   document.querySelectorAll('#dashboard-content .dash-tab').forEach(el => el.classList.toggle('active', el.dataset.dashtabContent === id));
   // Chart.js can't size a canvas that was hidden (display:none) when it was drawn,
@@ -496,6 +497,7 @@ function enterApp(role) {
     }
   }
 
+  if (role === 'admin') showDashboardTab(currentDashTab); // يرجع لنفس التبويب بعد تحديث الصفحة
   saveSession(role);
   warnIfOrdersLoadDenied();
   updateSupportFab();

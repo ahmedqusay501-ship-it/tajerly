@@ -3,7 +3,7 @@
 // (store / orders / products / appearance / earnings / charts) instead of one long
 // page. currentMerchantDashTab persists the open section across re-renders (the panel
 // gets rebuilt often — after actions, and every 5s by the live-refresh poll).
-let currentMerchantDashTab = 'home';
+let currentMerchantDashTab = (() => { try { return sessionStorage.getItem('tajerly-mtab') || 'home'; } catch (e) { return 'home'; } })(); // يبقى بعد تحديث الصفحة
 // التبويبات الظاهرة = مجموعات من الأقسام القديمة. الصلاحيات تبقى على مستوى القسم مثل قبل.
 const MERCHANT_TAB_GROUPS = {
   home: ['home'], orders: ['orders'], products: ['products'],
@@ -22,6 +22,7 @@ function merchantSectionAllowed(id) {
 }
 function showMerchantDashTab(id) {
   currentMerchantDashTab = merchantTabGroup(id);
+  try { sessionStorage.setItem('tajerly-mtab', currentMerchantDashTab); } catch (e) {}
   applyMerchantDashTab();
   if (currentMerchantDashTab === 'more' && loggedInMerchantId) {
     markAnnouncementsRead(loggedInMerchantId).then(() => {

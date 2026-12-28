@@ -101,7 +101,7 @@ async function pollForUpdatesInner() {
       }
       updateSupportFab();
     } else if (publicStoreMerchantId && document.getElementById('public-store-screen').style.display !== 'none') {
-      renderStorefrontInto(publicStoreMerchantId, document.getElementById('public-storefront-content'));
+      refreshStorefrontView(); // ما يطلّع الزبون من صفحة المنتج المفتوحة
     }
   } catch (e) {
     console.error('Live refresh error:', e);

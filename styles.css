@@ -2238,7 +2238,8 @@ html[data-theme="dark"] .card-title[style*="--danger"] { color: #FF8A75 !importa
   #public-store-screen.st-screen-handbag { background: #F7ECEA; }
   .store-themed.st-handbag { --st-bg:#F7ECEA; --st-surface:#FFFBFA; --st-ink:#3D2329; --st-mute:#7D5C63; --st-border:#E9D3D0; --st-chip:#F1DFDD; --st-img-bg:#F1DFDD; --st-radius:18px; --st-shadow:0 6px 16px rgba(30,25,20,.08); }
   .store-themed.st-handbag .store-product-card { border-radius:18px; }
-  .store-themed.st-handbag .store-product-card-img{border-radius:999px 999px var(--st-radius) var(--st-radius);overflow:hidden}
+  .store-themed.st-handbag .store-product-card-img{border-radius:var(--st-radius) var(--st-radius) 0 0;overflow:hidden}
+  .store-themed.st-handbag .store-product-card-img img{object-fit:cover}
   .store-themed.st-handbag .store-product-card-info{text-align:center}
   #public-store-screen.st-screen-kicks { background: #EDEEF0; }
   .store-themed.st-kicks { --st-bg:#EDEEF0; --st-surface:#FFFFFF; --st-ink:#141518; --st-mute:#5C6068; --st-border:#DADCE0; --st-chip:#E2E3E7; --st-img-bg:#E2E3E7; --st-radius:14px; --st-shadow:0 6px 16px rgba(30,25,20,.08); }
@@ -2324,3 +2325,14 @@ html[data-theme="dark"] .card-title[style*="--danger"] { color: #FF8A75 !importa
   .store-themed.st-juice .store-product-card-info .btn,.store-themed.st-juice button.btn:not(.secondary),.store-themed.st-juice .store-see-all{border-radius:999px}
   .store-themed.st-juice .store-logo{border-radius:50%}
   :is(.st-leather,.st-handbag,.st-kicks,.st-chrono,.st-dial,.st-jewel,.st-optic,.st-flowers,.st-giftbox,.st-library,.st-sport,.st-garage,.st-pharma,.st-pets,.st-gentleman,.st-bakery,.st-juice).store-themed button.btn:not(.secondary) { background: var(--accent); box-shadow: none; }
+
+/* ---- تحسينات مظهر المتجر ---- */
+.store-themed .store-cat-icons-row { padding: 8px 6px 10px; }
+.store-cat-icon-circle span { display: inline-flex; color: var(--accent-dark, var(--accent)); }
+.store-themed .store-slide { height: clamp(220px, 56vw, 380px); }
+.store-hero .store-hero-cta { bottom: 16px; }
+@media (min-width: 800px) {
+  /* الزر على الجنب حتى ما يغطي المنتج */
+  .store-hero .store-hero-cta { left: 24px; transform: none; }
+  #public-storefront-content .pd-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; margin-bottom: 20px; }
+}
