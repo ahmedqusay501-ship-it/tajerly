@@ -44,6 +44,7 @@ function imgSrc(value) {
   const v = (value === null || value === undefined ? '' : String(value)).trim();
   if (!v) return '';
   if (/^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml);base64,[A-Za-z0-9+\/=]+$/i.test(v)) return esc(v);
+  if (/^fsimg:[A-Za-z0-9]{10,40}$/.test(v)) return v; // filled in by 02b-image-store.js
   if (/^(https?:\/\/|blob:|\.{0,2}\/)/i.test(v)) return esc(v);
   return '';
 }

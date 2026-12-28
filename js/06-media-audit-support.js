@@ -21,7 +21,8 @@ function resizeImageFile(file, maxDim, quality) {
         ctx.fillStyle = '#fff';
         ctx.fillRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
+        const webp = canvas.toDataURL('image/webp', quality);
+        resolve(webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', quality));
       };
       img.onerror = () => reject(new Error('تعذر تحميل الصورة'));
       img.src = e.target.result;
@@ -30,110 +31,13 @@ function resizeImageFile(file, maxDim, quality) {
     reader.readAsDataURL(file);
   });
 }
-// ---------- WHITE BACKGROUND (اختياري للتاجر) ----------
-// Runs U²-Net (small) inside the merchant's browser: photos aren't sent to any service. The library
-// and model in js/vendor/bg (~15MB) download only the first time a merchant ticks the box.
-let bgModel = null;
-function loadBgModel() {
-  if (bgModel) return bgModel;
-  const dir = new URL('js/vendor/bg/', document.baseURI).href;
-  bgModel = new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = dir + 'ort.wasm.min.js';
-    s.onload = resolve;
-    s.onerror = () => reject(new Error('تعذر تحميل أداة الخلفية'));
-    document.head.appendChild(s);
-  }).then(() => {
-    ort.env.wasm.wasmPaths = dir;
-    ort.env.wasm.numThreads = 1;
-    return ort.InferenceSession.create(dir + 'u2netp.onnx');
-  });
-  bgModel.catch(() => { bgModel = null; }); // let the next upload retry
-  return bgModel;
-}
-async function whitenBackground(dataUrl, quality) {
-  const session = await loadBgModel();
-  const img = new Image();
-  img.src = dataUrl;
-  await img.decode();
-  const N = 320;
-  const small = document.createElement('canvas');
-  small.width = small.height = N;
-  const sx = small.getContext('2d');
-  sx.drawImage(img, 0, 0, N, N);
-  const px = sx.getImageData(0, 0, N, N).data;
-  const mean = [0.485, 0.456, 0.406], std = [0.229, 0.224, 0.225];
-  let max = 1;
-  for (let i = 0; i < px.length; i++) if (i % 4 !== 3 && px[i] > max) max = px[i];
-  const input = new Float32Array(3 * N * N);
-  for (let i = 0; i < N * N; i++) for (let c = 0; c < 3; c++) input[c * N * N + i] = (px[i * 4 + c] / max - mean[c]) / std[c];
-  const out = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, N, N]) });
-  const mask = out[session.outputNames[0]].data;
-  let lo = Infinity, hi = -Infinity;
-  for (const v of mask) { if (v < lo) lo = v; if (v > hi) hi = v; }
-  const alpha = sx.createImageData(N, N);
-  for (let i = 0; i < N * N; i++) {
-    // Lean towards keeping: anything the model is at least half sure of stays fully solid, so the
-    // product is never faded. Only clear background (under 5%) is removed completely.
-    const v = (mask[i] - lo) / ((hi - lo) || 1);
-    alpha.data[i * 4 + 3] = 255 * Math.min(1, Math.max(0, (v - 0.05) / 0.45));
-  }
-  sx.putImageData(alpha, 0, 0);
-  // Cut the product out with the mask, then lay white behind it.
-  const canvas = document.createElement('canvas');
-  canvas.width = img.width; canvas.height = img.height;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(img, 0, 0);
-  ctx.globalCompositeOperation = 'destination-in';
-  ctx.drawImage(small, 0, 0, img.width, img.height);
-  ctx.globalCompositeOperation = 'destination-over';
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, img.width, img.height);
-  return canvas.toDataURL('image/jpeg', quality);
-}
-// Whitening takes a while: one product upload at a time, so a second tap can't add it twice.
+// Resizing photos takes a moment: one product upload at a time, so a second tap can't add it twice.
 let productUploadBusy = false;
 async function oneProductUpload(work) {
   if (productUploadBusy) { showToast('انتظر، بعدنا نجهّز الصور'); return; }
   productUploadBusy = true;
   try { await work(); } finally { productUploadBusy = false; }
 }
-// A product photo, with a white background if the merchant ticked the box. If that step fails the
-// photo is still added as it is.
-async function productImageFile(file, white) {
-  const original = await resizeImageFile(file, 500, 0.75);
-  if (!white) return original;
-  showToast('جاري تبييض خلفية الصورة…');
-  try {
-    // A stalled download must not leave the product stuck.
-    const tooSlow = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 90000));
-    const result = await Promise.race([whitenBackground(original, 0.9), tooSlow]);
-    return (await confirmWhiteBg(original, result)) ? result : original;
-  }
-  catch (e) { console.error(e); showToast('ما گدرت أبيّض الخلفية، انضافت الصورة مثل ما هي'); return original; }
-}
-// The model can cut off part of a product, so nothing is saved until the merchant has seen it.
-// Closing the dialog (Esc) keeps the original.
-function confirmWhiteBg(before, after) {
-  return new Promise((resolve) => {
-    const d = document.createElement('dialog');
-    d.style.cssText = 'margin:auto; width:min(94vw,640px); border:0; border-radius:14px; padding:14px; background:#fff; color:#111; direction:rtl;';
-    const pic = (src, title) => `<figure style="margin:0; flex:1; text-align:center;"><img src="${src}" alt="${title}" style="width:100%; max-height:55vh; object-fit:contain; border:1px solid #ccc; background:#888;"><figcaption>${title}</figcaption></figure>`;
-    d.innerHTML = `<p style="margin:0 0 8px; font-weight:700;">تأكد إن المنتج كامل وما ناقص منه شي</p>
-      <div style="display:flex; gap:8px;">${pic(before, 'الأصلية')}${pic(after, 'بخلفية بيضاء')}</div>
-      <form method="dialog" style="display:flex; gap:8px; margin-top:10px;">
-        <button class="btn" value="white" style="flex:1;">استخدم البيضاء</button>
-        <button class="btn secondary" value="keep" style="flex:1;">خلي الأصلية</button>
-      </form>`;
-    d.addEventListener('close', () => { resolve(d.returnValue === 'white'); d.remove(); });
-    document.body.appendChild(d);
-    d.showModal();
-  });
-}
-function whiteBgOptionHtml(id) {
-  return `<label style="display:flex; gap:8px; align-items:center; cursor:pointer;"><input type="checkbox" id="${id}" style="width:auto; margin:0;"> خلي خلفية الصور بيضاء</label>`;
-}
-
 // The struck-through previous price; shown only while it is higher than the current one.
 function oldPriceHtml(p) {
   return p.oldPrice > p.price ? `<s style="opacity:.65; font-weight:400; margin-inline-end:6px;">${fmtNum(p.oldPrice)} د</s>` : '';

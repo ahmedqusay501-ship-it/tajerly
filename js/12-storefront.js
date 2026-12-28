@@ -629,7 +629,7 @@ async function shareProduct(merchantId, productId) {
   const text = `${p.name}\nالسعر: ${fmtNum(p.price)} د\n${link}`;
   if (navigator.share) {
     try {
-      const img = p.images && p.images[0];
+      const img = await resolveImage(p.images && p.images[0]).catch(() => null);
       if (img && navigator.canShare) {
         const file = await dataUrlToImageFile(img, 'product.jpg');
         if (file && navigator.canShare({ files: [file] })) {

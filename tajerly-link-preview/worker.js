@@ -85,7 +85,8 @@ function storeImage(m) {
   return [t.logo, t.banner].find(i => typeof i === 'string' && i) || null;
 }
 const IMG_DATA_RE = /^data:(image\/(?:png|jpe?g|webp|gif));base64,([A-Za-z0-9+\/=\s]+)$/;
-const canServe = src => typeof src === 'string' && (/^https:\/\//.test(src) || IMG_DATA_RE.test(src));
+const IMG_REF_RE = /^fsimg:([A-Za-z0-9]{10,40})$/;
+const canServe = src => typeof src === 'string' && (IMG_REF_RE.test(src) || /^https:\/\//.test(src) || IMG_DATA_RE.test(src));
 
 export function buildProductPreview(m, p) {
   const shop = clean(m.shop) || 'متجر';
@@ -106,8 +107,14 @@ async function serveImage(url) {
   try { m = await getMerchantBySlug(slug); } catch (e) { /* 404 تحت */ }
   if (!m || m.status !== 'active') return new Response('not found', { status: 404 });
   const pid = url.searchParams.get('product');
-  const src = (pid && firstImage(findProduct(m, pid))) || storeImage(m);
+  let src = (pid && firstImage(findProduct(m, pid))) || storeImage(m);
   if (!src) return new Response('no image', { status: 404 });
+  const ref = IMG_REF_RE.exec(src);
+  if (ref) {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/product_images/${ref[1]}`);
+    src = r.ok ? (await r.json()).fields?.data?.stringValue : null;
+    if (!src) return new Response('no image', { status: 404 });
+  }
   if (/^https:\/\//.test(src)) return Response.redirect(src, 302);
   const hit = IMG_DATA_RE.exec(src);
   if (!hit) return new Response('unsupported image', { status: 404 });

@@ -293,6 +293,19 @@ async function initStorage() {
 
     // Same get/set(key, value, shared) shape the rest of this file already expects,
     // so nothing else in the app needs to change — just what's underneath it.
+    window.imageStore = {
+      async put(data) {
+        const ref = doc(collection(db, 'product_images'));
+        await setDoc(ref, { data, owner: auth.currentUser.uid, at: Date.now() });
+        return ref.id;
+      },
+      async get(id) {
+        const snap = await getDoc(doc(db, 'product_images', id));
+        if (!snap.exists()) throw new Error('image not found');
+        return snap.data().data;
+      }
+    };
+
     window.storage = {
       async get(key) {
         const ref = doc(db, "storage", key);

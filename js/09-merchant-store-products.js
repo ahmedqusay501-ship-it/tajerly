@@ -174,7 +174,7 @@ async function setThemeBanner(id, inputEl) {
   const file = inputEl.files[0];
   if (!file) return;
   try {
-    const dataUrl = await resizeImageFile(file, 900, 0.75);
+    const dataUrl = await storeImage(await resizeImageFile(file, 900, 0.75));
     const m = data.merchants.find(x => x.id === id);
     ensureMerchantTheme(m).theme.banner = dataUrl;
     saveData();
@@ -198,7 +198,7 @@ async function addThemeBanners(id, inputEl) {
   const room = MAX_THEME_BANNERS - m.theme.banners.length;
   if (room <= 0) { showToast(`الحد الأقصى ${MAX_THEME_BANNERS} صور`); return; }
   try {
-    for (const f of files.slice(0, room)) m.theme.banners.push(await resizeImageFile(f, 900, 0.75));
+    for (const f of files.slice(0, room)) m.theme.banners.push(await storeImage(await resizeImageFile(f, 900, 0.75)));
     saveData();
     renderMerchantPanel();
     showToast(files.length > room ? `انضافت ${room} صور (الحد الأقصى ${MAX_THEME_BANNERS})` : 'تمت إضافة الصور');
@@ -446,10 +446,9 @@ async function addProductImagesNow(merchantId, productId) {
   if (room <= 0) { showToast(`ما تكدر تضيف أكثر من ${MAX_PRODUCT_IMAGES} صور بالمنتج الوحد`); input.value = ''; return; }
   const files = Array.from(input.files).slice(0, room);
   if (input.files.length > room) showToast(`تم اعتماد ${room} صور بس (وصلت للحد الأقصى ${MAX_PRODUCT_IMAGES})`);
-  const white = !!document.getElementById(`edit-white-${productId}`)?.checked;
   const added = [];
   for (const file of files) {
-    try { added.push(await productImageFile(file, white)); }
+    try { added.push(await storeImage(await resizeImageFile(file, 500, 0.75))); }
     catch (e) { /* skip this one */ }
   }
   // Data may have been reloaded while we waited; add to the current product object.
@@ -673,7 +672,6 @@ function renderProductList(m) {
             </div>`).join('')}
         </div>
         ${p.images.length < MAX_PRODUCT_IMAGES ? `
-        ${whiteBgOptionHtml(`edit-white-${p.id}`)}
         <input type="file" accept="image/*" multiple id="edit-image-add-${p.id}" onchange="addProductImages(${m.id}, ${p.id})">
         ` : `<span class="subtitle" style="margin:0;">وصلت للحد الأقصى (${MAX_PRODUCT_IMAGES} صور) — احذف وحدة عشان تضيف غيرها</span>`}
         <div>
@@ -982,7 +980,7 @@ async function setCategoryImage(merchantId, catId, inputEl) {
   const file = inputEl.files[0];
   if (!file) return;
   try {
-    c.image = await resizeImageFile(file, 500, 0.75);
+    c.image = await storeImage(await resizeImageFile(file, 500, 0.75));
     saveData();
     const box = document.getElementById(`merchant-categories-${merchantId}`);
     if (box) box.innerHTML = renderCategoryList(m);

@@ -986,5 +986,20 @@ service cloud.firestore {
         isMerchantOrItsEmployee(resource.data.merchantAuthUid, 'store') ||
         isMerchantOrItsEmployee(resource.data.merchantAuthUid, 'products');
     }
+
+    // صور المنتجات: كل صورة بمستند. القراءة بالرابط فقط (بدون سرد)، والرفع للأدمن أو تاجر أو موظف مسجل.
+    match /product_images/{imageId} {
+      allow get: if true;
+      allow create: if signedIn() &&
+        (isAdmin() ||
+         exists(/databases/$(database)/documents/merchants/$(request.auth.uid)) ||
+         exists(/databases/$(database)/documents/employees/$(request.auth.uid))) &&
+        request.resource.data.keys().hasOnly(['data', 'owner', 'at']) &&
+        request.resource.data.owner == request.auth.uid &&
+        request.resource.data.data is string &&
+        request.resource.data.data.size() < 400000 &&
+        request.resource.data.data.matches('data:image/(webp|jpeg|png);base64,.*');
+      allow delete: if isAdmin() || (signedIn() && resource.data.owner == request.auth.uid);
+    }
   }
 }

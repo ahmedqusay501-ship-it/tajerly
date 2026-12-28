@@ -693,10 +693,8 @@ async function addProductNow(merchantId) {
   if (imageInput.files && imageInput.files.length) {
     const files = Array.from(imageInput.files).slice(0, MAX_PRODUCT_IMAGES);
     if (imageInput.files.length > MAX_PRODUCT_IMAGES) showToast(`تم اعتماد أول ${MAX_PRODUCT_IMAGES} صور بس`);
-    // Read once: the panel may redraw while photos are processing.
-    const white = !!document.getElementById(`p-white-${merchantId}`)?.checked;
     for (const file of files) {
-      try { images.push(await productImageFile(file, white)); }
+      try { images.push(await storeImage(await resizeImageFile(file, 500, 0.75))); }
       catch (e) { /* skip this one, keep the rest */ }
     }
   }

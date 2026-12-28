@@ -1861,7 +1861,6 @@ function renderMerchantPanel() {
           ${m.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}
         </select>` : ''}
         <label>صور المنتج (اختياري) — تكدر تختار أكثر من صورة مرة وحدة (حتى 5 صور)</label>
-        ${whiteBgOptionHtml(`p-white-${m.id}`)}
         <input type="file" accept="image/*" multiple id="p-image-${m.id}">
         <button class="btn" onclick="addProduct(${m.id})">إضافة المنتج</button>
       </div>

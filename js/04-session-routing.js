@@ -157,6 +157,7 @@ function openPublicStore(slug) {
   document.getElementById('public-store-screen').style.display = 'block';
   const m = findMerchantBySlug(slug);
   const brandEl = document.getElementById('public-store-brand');
+  paintStoreTopbar(m);
   const content = document.getElementById('public-storefront-content');
   if (!m) {
     brandEl.textContent = 'المتجر غير متاح';
@@ -467,3 +468,22 @@ function deductVariantStock(p, sizeVal, colorVal) {
   if (box && typeof box.stock === 'number') box.stock = Math.max(0, box.stock - 1);
 }
 
+
+// The store's top bar takes the color the merchant picked; text turns dark on light colors.
+function paintStoreTopbar(m) {
+  const bar = document.querySelector('#public-store-screen .public-topbar');
+  const color = m ? safeColor(m.theme && m.theme.primaryColor) : '';
+  let text = '';
+  if (color) {
+    let h = color.slice(1);
+    if (h.length < 6) h = h.replace(/./g, '$&$&');
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16));
+    text = r * 299 + g * 587 + b * 114 > 150000 ? '#111' : '#fff';
+  }
+  bar.style.background = color;
+  bar.style.color = text;
+  bar.querySelectorAll('.track-order-btn, .public-lang-switcher').forEach(el => {
+    el.style.color = text;
+    el.style.borderColor = text;
+  });
+}

@@ -2217,3 +2217,13 @@ button:focus-visible, [data-a11y-click]:focus-visible { outline: 3px solid var(-
 button, a, [data-a11y-click] { touch-action: manipulation; }
 html:has(.modal-overlay.show) { overflow: hidden; }
 .modal-overlay, .modal-box, .support-chat-messages { overscroll-behavior: contain; }
+
+/* ---------- dark mode contrast: light panels that stayed light under light text ---------- */
+html[data-theme="dark"] .auth-card, html[data-theme="dark"] .home-card,
+html[data-theme="dark"] .home-steps li,
+html[data-theme="dark"] #home-screen .faq-section { background: var(--surface); border-color: var(--border); }
+html[data-theme="dark"] .faq-num { background: var(--surface-2); }
+html[data-theme="dark"] .card-title[style*="--danger"] { color: #FF8A75 !important; }
+/* The store page uses light colors in both modes, so it needs a light backdrop too.
+   :where keeps the specificity low so the merchant's store theme still wins. */
+:where(html[data-theme="dark"]) #public-store-screen { background: var(--bg); color: var(--text); }
