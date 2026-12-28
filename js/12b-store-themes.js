@@ -16,12 +16,20 @@ const STORE_THEME_GROUPS = [
   { id: 'perfume',   name: 'عطور وإكسسوارات',   icon: '💎' },
   { id: 'tech',      name: 'إلكترونيات',        icon: '📱' },
   { id: 'kids',      name: 'أطفال وألعاب',      icon: '🧸' },
-  { id: 'home',      name: 'منزل وبقالة',       icon: '🏠' }
+  { id: 'home',      name: 'منزل وبقالة',       icon: '🏠' },
+  { id: 'bags', name: 'حقائب وأحذية', icon: '👜' },
+  { id: 'watches', name: 'ساعات ومجوهرات ونظارات', icon: '⌚' },
+  { id: 'gifts', name: 'ورد وهدايا', icon: '🎁' },
+  { id: 'books', name: 'مكتبات وقرطاسية', icon: '📚' },
+  { id: 'sport', name: 'رياضة', icon: '🏋️' },
+  { id: 'auto', name: 'سيارات', icon: '🚗' },
+  { id: 'health', name: 'صيدليات', icon: '⚕️' },
+  { id: 'pets', name: 'حيوانات أليفة', icon: '🐾' }
 ];
 
 // أي مجموعة نعرضها أول شي حسب نوع المتجر (مطعم/ماركت) وتصنيفه (STORE_CATEGORIES)
 const STORE_THEME_GROUP_BY_CATEGORY = {
-  'ملابس وأزياء': 'fashion', 'أحذية': 'fashion', 'إكسسوارات': 'perfume',
+  'ملابس وأزياء': 'fashion', 'أحذية': 'bags', 'إكسسوارات': 'perfume',
   'إلكترونيات وموبايلات': 'tech', 'مواد منزلية': 'home',
   'مستحضرات تجميل': 'beauty', 'ألعاب أطفال': 'kids'
 };
@@ -170,6 +178,91 @@ const STORE_THEMES = [
     id: 'decor', group: 'home', name: 'الديكور', desc: 'ترابي دافئ وزوايا بشكل ورقة نبات — للأثاث والديكور',
     suggestedColor: '#B5653A', font: 'Tajawal', headFont: 'El Messiri',
     preview: { bg: '#F2EBE0', surface: '#FBF7F0', ink: '#3B3128', border: '#DFD3BF', radius: 10, shadow: '0 6px 16px rgba(80,60,35,.09)' }
+  },
+  {
+    id: 'leather', group: 'bags', name: 'الجلد الأصيل', desc: 'دباغي دافئ بخياطة على البطاقة — للحقائب والمحافظ الجلدية',
+    suggestedColor: '#8B4A24', font: 'Almarai', headFont: 'El Messiri',
+    preview: { bg: '#EFE4D6', surface: '#FBF6EF', ink: '#33200F', border: '#D5BFA5', radius: 10, shadow: '0 6px 16px rgba(30,25,20,.08)' }
+  },
+  {
+    id: 'handbag', group: 'bags', name: 'حقيبة المساء', desc: 'وردي ترابي وصور بقوس — للحقائب النسائية',
+    suggestedColor: '#9C4F5F', font: 'Tajawal', headFont: 'El Messiri',
+    preview: { bg: '#F7ECEA', surface: '#FFFBFA', ink: '#3D2329', border: '#E9D3D0', radius: 18, shadow: '0 6px 16px rgba(30,25,20,.08)' }
+  },
+  {
+    id: 'kicks', group: 'bags', name: 'خطوة', desc: 'رمادي فاتح وأسعار كبيرة — للأحذية',
+    suggestedColor: '#D9480F', font: 'Readex Pro', headFont: 'Changa',
+    preview: { bg: '#EDEEF0', surface: '#FFFFFF', ink: '#141518', border: '#DADCE0', radius: 14, shadow: '0 6px 16px rgba(30,25,20,.08)' }
+  },
+  {
+    id: 'chrono', group: 'watches', name: 'الكرونو', desc: 'كحلي عميق وإطار معدني رفيع — للساعات الفاخرة',
+    suggestedColor: '#C8A96A', font: 'Readex Pro', headFont: 'Reem Kufi', dark: true,
+    preview: { bg: '#0A111D', surface: '#111B2C', ink: '#EAF0F8', border: '#2A3A55', radius: 4, shadow: '0 10px 24px rgba(0,0,0,.4)' }
+  },
+  {
+    id: 'dial', group: 'watches', name: 'الميناء', desc: 'أبيض حاد وصور دائرية الخلفية — للساعات اليومية',
+    suggestedColor: '#1F4E79', font: 'IBM Plex Sans Arabic',
+    preview: { bg: '#F3F4F5', surface: '#FFFFFF', ink: '#15191E', border: '#DCDFE3', radius: 16, shadow: '0 6px 16px rgba(30,25,20,.08)' }
+  },
+  {
+    id: 'jewel', group: 'watches', name: 'الزمرد', desc: 'أخضر زمردي وذهبي — للذهب والمجوهرات',
+    suggestedColor: '#D4AF5F', font: 'Almarai', headFont: 'Amiri', dark: true,
+    preview: { bg: '#07231C', surface: '#0D3027', ink: '#F5EEDB', border: '#2C5446', radius: 6, shadow: '0 10px 24px rgba(0,0,0,.4)' }
+  },
+  {
+    id: 'optic', group: 'watches', name: 'العدسة', desc: 'صافي وواسع بأزرار بيضوية — للنظارات',
+    suggestedColor: '#0F6E73', font: 'Tajawal',
+    preview: { bg: '#F5F8F8', surface: '#FFFFFF', ink: '#102426', border: '#D6E3E3', radius: 24, shadow: '0 6px 16px rgba(30,25,20,.08)' }
+  },
+  {
+    id: 'flowers', group: 'gifts', name: 'الباقة', desc: 'أخضر وردي ناعم — لمحلات الورد',
+    suggestedColor: '#B23A62', font: 'Almarai', headFont: 'Lemonada',
+    preview: { bg: '#F3F6EF', surface: '#FFFFFF', ink: '#26382A', border: '#DCE5D5', radius: 22, shadow: '0 6px 16px rgba(30,25,20,.08)' }
+  },
+  {
+    id: 'giftbox', group: 'gifts', name: 'الهدية', desc: 'عنابي احتفالي بشريط على العنوان — للهدايا والمناسبات',
+    suggestedColor: '#A4133C', font: 'Tajawal', headFont: 'El Messiri',
+    preview: { bg: '#FBF3EE', surface: '#FFFFFF', ink: '#3A0F1B', border: '#EED6CC', radius: 12, shadow: '0 6px 16px rgba(30,25,20,.08)' }
+  },
+  {
+    id: 'library', group: 'books', name: 'المكتبة', desc: 'ورق دافئ وعناوين نسخية — للكتب والقرطاسية',
+    suggestedColor: '#245C47', font: 'Almarai', headFont: 'Amiri',
+    preview: { bg: '#F4F0E4', surface: '#FFFDF6', ink: '#23291F', border: '#D9D3BC', radius: 3, shadow: '0 6px 16px rgba(30,25,20,.08)' }
+  },
+  {
+    id: 'sport', group: 'sport', name: 'الملعب', desc: 'داكن وأزرار مائلة قوية — للرياضة والمكملات',
+    suggestedColor: '#FF5A1F', font: 'Readex Pro', headFont: 'Changa', dark: true,
+    preview: { bg: '#101214', surface: '#1A1D21', ink: '#F4F6F8', border: '#30353C', radius: 6, shadow: '0 10px 24px rgba(0,0,0,.4)' }
+  },
+  {
+    id: 'garage', group: 'auto', name: 'الكراج', desc: 'فولاذي بخط أصفر — لزينة وقطع السيارات',
+    suggestedColor: '#F2B705', font: 'IBM Plex Sans Arabic', headFont: 'Changa', dark: true,
+    preview: { bg: '#15171A', surface: '#202327', ink: '#F1F2F4', border: '#383D44', radius: 4, shadow: '0 10px 24px rgba(0,0,0,.4)' }
+  },
+  {
+    id: 'pharma', group: 'health', name: 'الصيدلية', desc: 'أبيض مخضر واضح ومريح — للصيدليات والمستلزمات',
+    suggestedColor: '#0B7A5B', font: 'IBM Plex Sans Arabic',
+    preview: { bg: '#EFF8F5', surface: '#FFFFFF', ink: '#0E2B22', border: '#CFE6DD', radius: 12, shadow: '0 6px 16px rgba(30,25,20,.08)' }
+  },
+  {
+    id: 'pets', group: 'pets', name: 'الأليف', desc: 'عسلي مرح بزوايا دائرية — لمستلزمات الحيوانات',
+    suggestedColor: '#B45309', font: 'Baloo Bhaijaan 2',
+    preview: { bg: '#FFF6E5', surface: '#FFFFFF', ink: '#3B2608', border: '#F1DDB4', radius: 26, shadow: '0 6px 16px rgba(30,25,20,.08)' }
+  },
+  {
+    id: 'gentleman', group: 'fashion', name: 'الرجالي', desc: 'زيتي رصين وخطوط حادة — للأزياء الرجالية والدشاديش',
+    suggestedColor: '#3F5138', font: 'Tajawal', headFont: 'Reem Kufi',
+    preview: { bg: '#E9E8E2', surface: '#F8F7F3', ink: '#1E2219', border: '#CBCABF', radius: 2, shadow: '0 6px 16px rgba(30,25,20,.08)' }
+  },
+  {
+    id: 'bakery', group: 'food', name: 'الفرن', desc: 'قمحي دافئ — للمخابز والمعجنات',
+    suggestedColor: '#A65A14', font: 'Almarai', headFont: 'Aref Ruqaa',
+    preview: { bg: '#FBF0DA', surface: '#FFF9EC', ink: '#452A10', border: '#EBD3A6', radius: 20, shadow: '0 6px 16px rgba(30,25,20,.08)' }
+  },
+  {
+    id: 'juice', group: 'food', name: 'العصائر', desc: 'منعش بلون الحمضيات — للعصائر والمرطبات',
+    suggestedColor: '#C2410C', font: 'Baloo Bhaijaan 2',
+    preview: { bg: '#FFF3E0', surface: '#FFFFFF', ink: '#3A2203', border: '#FFD8A8', radius: 24, shadow: '0 6px 16px rgba(30,25,20,.08)' }
   }
 ];
 
