@@ -840,6 +840,12 @@ function refreshOpenProductDetail() {
   if (content) content.innerHTML = renderProductDetailContent(p, color, m);
 }
 
+function storeDeliveryLabel(m) {
+  const govs = m.ownDelivery ? (m.ownDeliveryGovernorates || []) : [];
+  if (govs.length) return govs.length > 3 ? `توصيل إلى ${govs.length} محافظات` : `توصيل إلى: ${govs.join('، ')}`;
+  return !m.ownDelivery && m.deliveryPriceSource === 'agent' ? 'التوصيل حسب المنطقة' : 'توصيل لكل المحافظات';
+}
+
 function renderStorefrontInto(merchantId, content, opts) {
   const { ignoreDisabled = false } = opts || {};
   const m = data.merchants.find(x => x.id === merchantId);
@@ -882,9 +888,8 @@ function renderStorefrontInto(merchantId, content, opts) {
       ` : ''}
       ${m.welcomeMessage ? `<div class="store-welcome">${esc(m.welcomeMessage)}</div>` : ''}
       <div class="store-trust-row">
-        <div class="store-trust-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7h11v9H3z" stroke="currentColor" stroke-width="1.6"/><path d="M14 10h4l3 3v3h-7z" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="18" r="1.8" stroke="currentColor" stroke-width="1.6"/><circle cx="17.5" cy="18" r="1.8" stroke="currentColor" stroke-width="1.6"/></svg><span>توصيل لكل المحافظات</span></div>
+        <div class="store-trust-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7h11v9H3z" stroke="currentColor" stroke-width="1.6"/><path d="M14 10h4l3 3v3h-7z" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="18" r="1.8" stroke="currentColor" stroke-width="1.6"/><circle cx="17.5" cy="18" r="1.8" stroke="currentColor" stroke-width="1.6"/></svg><span>${esc(storeDeliveryLabel(m))}</span></div>
         <div class="store-trust-item"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>دفع عند الاستلام</span></div>
-        <div class="store-trust-item"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>جودة مضمونة</span></div>
       </div>
       ${m.theme.customTerms && m.theme.customTerms.visible && m.theme.customTerms.text ? `
         <div style="margin-top:6px;"><a onclick="openMerchantTermsModal(${m.id})" style="font-size:11.5px; text-decoration:underline; cursor:pointer; color:var(--text-mute);">شروط وأحكام المتجر</a></div>
@@ -1037,9 +1042,8 @@ function renderProductLandingBody() {
       <button class="btn landing-cta" style="background:${disabled ? '' : color};" ${disabled ? 'disabled' : ''} onclick="landingOrderNow(${m.id}, ${p.id})">${outOfStock ? 'غير متوفر' : (closed ? 'المتجر مغلق حالياً' : 'اطلب الآن')}</button>
       ${p.description ? `<div class="landing-section-title">عن المنتج</div><div class="product-desc" style="white-space:pre-wrap;">${esc(p.description)}</div>` : ''}
       <div class="store-trust-row">
-        <div class="store-trust-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7h11v9H3z" stroke="currentColor" stroke-width="1.6"/><path d="M14 10h4l3 3v3h-7z" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="18" r="1.8" stroke="currentColor" stroke-width="1.6"/><circle cx="17.5" cy="18" r="1.8" stroke="currentColor" stroke-width="1.6"/></svg><span>توصيل لكل المحافظات</span></div>
+        <div class="store-trust-item"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7h11v9H3z" stroke="currentColor" stroke-width="1.6"/><path d="M14 10h4l3 3v3h-7z" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="18" r="1.8" stroke="currentColor" stroke-width="1.6"/><circle cx="17.5" cy="18" r="1.8" stroke="currentColor" stroke-width="1.6"/></svg><span>${esc(storeDeliveryLabel(m))}</span></div>
         <div class="store-trust-item"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-4z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>دفع عند الاستلام</span></div>
-        <div class="store-trust-item"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>جودة مضمونة</span></div>
       </div>
       ${renderProductReviewsSection(p, m)}
     </div>

@@ -1700,6 +1700,7 @@ function renderMerchantPanel() {
   if (!m) { panel.innerHTML = ''; return; }
   ensureMerchantTheme(m);
   recomputeMerchantBestSellers(m);
+  fillNewAreaPrices(m);
   // أول مرة نعرض لوحة هذا التاجر بهذي الجلسة (تسجيل دخول جديد أو تبديل حساب) — نأخذ
   // "صورة" من الطلبات الحالية بدون أي تنبيه، حتى ما يرن الإنذار على طلبات قديمة أصلاً.
   if (newOrderTrackedMerchantId !== m.id) seedNewOrderTracking(m);

@@ -883,9 +883,9 @@ function saveProductEdit(merchantId, productId) {
   const descInput = document.getElementById(`edit-desc-${productId}`);
   const stockRaw = document.getElementById(`edit-stock-${productId}`).value.trim();
   if (!name || !price || price <= 0) { showToast('عبي اسم المنتج والسعر (لازم يكون رقم أكبر من صفر)'); return; }
-  p.name = name;
   const oldPrice = parseFloat(document.getElementById(`edit-oldprice-${productId}`).value) || null;
   if (oldPrice && oldPrice <= price) { showToast('السعر السابق لازم يكون أكبر من الحالي'); return; }
+  p.name = name;
   p.oldPrice = oldPrice;
   p.price = price;
   if (descInput) p.description = descInput.value.trim();
@@ -918,6 +918,25 @@ async function deleteProduct(merchantId, productId) {
 // admin/employee viewing on their behalf), same reasoning as order_lookup earlier.
 // Called every time the merchant panel renders; only actually writes (saveData()) when the
 // ranking changed, so normal re-renders don't spam writes.
+// عدد المناطق الأصلية بأول كل قائمة، قبل إضافة المناطق الجديدة
+const ORIGINAL_AREA_COUNT = { 'بغداد': 47, 'البصرة': 17, 'نينوى': 10, 'أربيل': 9, 'النجف': 4, 'كربلاء': 3, 'الأنبار': 9, 'ديالى': 8, 'كركوك': 5, 'واسط': 7, 'ذي قار': 8, 'بابل': 6, 'ميسان': 6, 'المثنى': 4, 'القادسية': 5, 'صلاح الدين': 7, 'دهوك': 6, 'السليمانية': 7 };
+// إذا كل المناطق الأصلية لمحافظة بنفس السعر (= مسعّرة "لكل محافظة")، المناطق الجديدة تاخذ نفس السعر
+function fillNewAreaPrices(m) {
+  if (!m.ownDelivery) return;
+  let changed = false;
+  Object.entries(ORIGINAL_AREA_COUNT).forEach(([gov, n]) => {
+    const prices = m.ownDeliveryAreaPrices && m.ownDeliveryAreaPrices[gov];
+    if (!prices) return;
+    const all = AREAS_BY_GOVERNORATE[gov];
+    const [first, ...rest] = all.slice(0, n).map(a => ownDeliveryAreaEntry(m.ownDeliveryAreaPrices, gov, a));
+    if (!first || !rest.every(e => e && e.price === first.price && e.days === first.days)) return;
+    all.slice(n).forEach(a => {
+      if (prices[a] === undefined) { prices[a] = { price: first.price, days: first.days }; changed = true; }
+    });
+  });
+  if (changed) saveData();
+}
+
 function recomputeMerchantBestSellers(m) {
   const counts = {};
   data.orders.forEach(o => {

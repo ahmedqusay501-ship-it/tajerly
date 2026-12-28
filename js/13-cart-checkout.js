@@ -1,5 +1,25 @@
 // ---------- CART (customer can add multiple products/quantities before checking out) ----------
-let cart = [];
+let cart = loadCart();
+function loadCart() {
+  try {
+    const c = JSON.parse(localStorage.getItem('tajerly-cart'));
+    return Array.isArray(c) ? c.filter(i => i && i.merchantId && i.productId && i.qty > 0) : [];
+  } catch (e) { return []; }
+}
+function saveCart() {
+  try { localStorage.setItem('tajerly-cart', JSON.stringify(cart)); } catch (e) {}
+}
+// السلة المحفوظة ممكن تكون قديمة: نحدّث الأسعار ونشيل المحذوف (بس إذا البيانات محمّلة فعلاً)
+function syncCart() {
+  if (!cart.length || !data.merchants.length) return;
+  const m = data.merchants.find(x => x.id === cart[0].merchantId);
+  if (!m) cart = [];
+  else if (m.products.length) {
+    cart = cart.filter(i => m.products.some(p => p.id === i.productId));
+    cart.forEach(i => { const p = m.products.find(x => x.id === i.productId); i.price = p.price; i.productName = p.name; });
+  }
+  saveCart();
+}
 // Coupon currently applied to the cart: { merchantId, couponId, code, type, value, minOrder }
 let appliedCoupon = null;
 
@@ -95,6 +115,7 @@ function addToCart(merchantId, productId) {
 
   if (existing) existing.qty += 1;
   else cart.push({ merchantId, productId, productName: p.name, price: p.price, size, color: colorVal, qty: 1 });
+  saveCart();
   if (typeof trackEvent === 'function') trackEvent('addToCart', { id: productId, name: p.name, price: p.price, qty: 1, shop: m.shop });
 
   showToast('تمت الإضافة للسلة ');
@@ -119,12 +140,14 @@ function changeCartQty(index, delta) {
   } else {
     item.qty = newQty;
   }
+  saveCart();
   renderCartModal();
   refreshStorefrontView();
 }
 
 function removeCartItem(index) {
   cart.splice(index, 1);
+  saveCart();
   renderCartModal();
   refreshStorefrontView();
 }
@@ -139,6 +162,7 @@ function closeCartModal() {
 }
 
 function renderCartModal() {
+  syncCart();
   const itemsEl = document.getElementById('cart-items');
   const emptyEl = document.getElementById('cart-empty');
   const couponBox = document.getElementById('cart-coupon-box');
@@ -236,6 +260,7 @@ function findShippingZone(governorateName) {
 }
 
 function openCheckoutFromCart() {
+  syncCart();
   if (cart.length === 0) return;
   const merchantId = cart[0].merchantId;
   const m = data.merchants.find(x => x.id === merchantId);
@@ -432,6 +457,7 @@ document.getElementById('checkout-confirm-btn').addEventListener('click', async 
   if (honeypot) {
     closeCheckoutModal();
     cart = [];
+    saveCart();
     renderCartModal();
     updateCartFab();
     showToast('تم إرسال الطلب ');
@@ -568,10 +594,11 @@ document.getElementById('checkout-confirm-btn').addEventListener('click', async 
   // refresh or not, because there was nothing there to refresh.
   let ok = false;
   if (window.authApi) {
-    const results = await Promise.allSettled(newOrders.map(o => window.authApi.saveDoc('orders', String(o.id), o)));
-    ok = results.every(r => r.status === 'fulfilled');
-    if (ok) newOrders.forEach(o => lastSyncedOrderSnapshots.set(o.id, JSON.stringify(o)));
-    else console.error('Order save failed:', results.find(r => r.status === 'rejected').reason);
+    try {
+      await window.authApi.saveDocsAtomic('orders', newOrders);
+      newOrders.forEach(o => lastSyncedOrderSnapshots.set(o.id, JSON.stringify(o)));
+      ok = true;
+    } catch (e) { console.error('Order save failed:', e); }
   } else {
     data.orders.push(...newOrders);
     ok = await saveData();
@@ -607,6 +634,7 @@ document.getElementById('checkout-confirm-btn').addEventListener('click', async 
 
   if (typeof trackEvent === 'function') trackEvent('purchase', { orderId: groupId, ids: c.items.map(i => i.productId), numItems: c.items.reduce((s, i) => s + i.qty, 0), value: Math.max(0, (c.subtotal || 0) - (c.couponDiscount || 0) + (c.deliveryFee || 0)) });
   cart = [];
+  saveCart();
   appliedCoupon = null;
   updateCartFab();
   try { sessionStorage.setItem('tajerly-last-order-ts', String(Date.now())); } catch (e) {} // anti-spam cooldown, see checks above

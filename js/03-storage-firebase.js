@@ -31,7 +31,7 @@ async function initStorage() {
       import("https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js")
     ]);
     const { initializeApp } = _fbApp;
-    const { initializeFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, where, increment } = _fbStore;
+    const { initializeFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, where, increment, writeBatch } = _fbStore;
     const { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut: authSignOut, updatePassword } = _fbAuth;
     const { getFunctions, httpsCallable } = _fbFns;
     const firebaseApp = initializeApp(firebaseConfig);
@@ -188,6 +188,12 @@ async function initStorage() {
       async getPrivateDoc(collectionName, uid) {
         const snap = await getDoc(doc(db, collectionName, uid));
         return snap.exists() ? snap.data() : null;
+      },
+      // كل الوثائق تنحفظ سوا أو ولا وحدة (حد Firestore: 500 بالدفعة)
+      async saveDocsAtomic(collectionName, docs) {
+        const batch = writeBatch(db);
+        docs.forEach(d => batch.set(doc(db, collectionName, String(d.id)), d, { merge: true }));
+        await batch.commit();
       },
       async saveDoc(collectionName, uid, payload) {
         // merge:true so a partial payload (e.g. a guest customer patching just their
