@@ -1293,7 +1293,18 @@ async function submitCustomerCancelRequest() {
 
 // Refreshes whichever storefront view is currently on screen — the public
 // customer-facing link, or the admin's internal preview tool.
+// The storefront list is rebuilt with innerHTML on every refresh (including the 15s live-refresh
+// poll), which collapses the page and snaps the customer back to the top while they are browsing.
+// Remember every scroll position before the rebuild and restore it right after.
 function refreshStorefrontView() {
+  const scrollers = [document.getElementById('public-store-screen'), document.getElementById('public-storefront-content')].filter(Boolean);
+  const saved = { x: window.scrollX, y: window.scrollY, els: scrollers.map(el => [el, el.scrollTop]) };
+  refreshStorefrontViewInner();
+  window.scrollTo(saved.x, saved.y);
+  saved.els.forEach(([el, top]) => { el.scrollTop = top; });
+}
+
+function refreshStorefrontViewInner() {
   if (generalMarketActive) {
     renderGeneralMarket();
   } else if (restaurantsMarketActive) {
