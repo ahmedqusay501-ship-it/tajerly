@@ -945,12 +945,15 @@ async function ensureFullData() {
 
 async function fetchRemoteData() {
   // [أداء] الطلبات تنطلق سوا بدل وحد ورا وحد، وزبون المتجر ما يطلب سجل الإدارة (مرفوض له أصلاً).
-  const [settingsReq, credsReq, auditReq] = ['platform-settings', 'admin-credentials', 'audit-log'].map(key => {
-    if (key === 'audit-log' && storeFastSlug()) return Promise.resolve(null);
-    const req = window.storage.get(key, true);
-    req.catch(() => {}); // الخطأ يتعالج عند الـ await تحت
-    return req;
-  });
+  // زبون المتجر: طلب التاجر والإعفاءات ينطلق مع الإعدادات، وما يطلب وثائق الإدارة.
+  const fastSlug = window.authApi && !window.authApi.currentUid() ? storeFastSlug() : null;
+  const early = req => { req.catch(() => {}); return req; }; // الخطأ يتعالج عند الـ await تحت
+  const [settingsReq, credsReq, auditReq] = ['platform-settings', 'admin-credentials', 'audit-log']
+    .map(key => (fastSlug && key !== 'platform-settings') ? Promise.resolve(null) : early(window.storage.get(key, true)));
+  const fastMerchantReq = fastSlug && early(window.authApi.listMerchantBySlug(fastSlug));
+  const fastExemptionsReq = fastSlug && early(window.authApi.listCollection('commission_exemptions'));
+  // أول ظهور للمتجر ما ينتظر التقييمات (إلا صفحة الهبوط ?lp لأنها ما تُعاد رسمها).
+  const deferReviews = !!fastSlug && !data.merchants.length && !new URLSearchParams(location.search).get('lp');
   try {
     // Pricing/shipping settings + the shared id counter live in one small doc — writable by
     // 'settings'-permission employees too, publicly readable (customers need fee/shipping-zone
@@ -1123,11 +1126,16 @@ async function fetchRemoteData() {
     // dashboards, everything) for that visitor, because a single failed promise inside
     // Promise.all rejects the whole batch.
     const _merchantsPromise = _fastSlug
-      ? window.authApi.listMerchantBySlug(_fastSlug).then(r => (r.length ? r : Promise.reject(new Error('fast-miss'))))
+      ? (fastMerchantReq || window.authApi.listMerchantBySlug(_fastSlug)).then(r => (r.length ? r : Promise.reject(new Error('fast-miss'))))
       : window.authApi.listCollection('merchants');
     const _reviewsPromise = _fastSlug
       ? _merchantsPromise.then(r => window.authApi.listReviewsByMerchant(r[0]._uid))
       : window.authApi.listCollection('product_reviews');
+    const attachReviews = allReviews => data.merchants.forEach(m => {
+      (m.products || []).forEach(p => {
+        p.reviews = allReviews.filter(r => r.merchantId === m.id && r.productId === p.id);
+      });
+    });
     const [merchantsRes, ordersRes, joinReqRes, employeesRes, employeeReqRes, supportChatsRes, offersRes, reviewsRes, exemptionsRes] = await Promise.allSettled([
       _merchantsPromise,
       ordersPromise,
@@ -1142,11 +1150,19 @@ async function fetchRemoteData() {
       // product_reviews: same "publicly readable" shape as offers — any visitor, logged in
       // or not, can list every review for every merchant (see firestore.rules). Attached to
       // each product below once merchants have loaded.
-      _reviewsPromise,
+      deferReviews ? Promise.resolve([]) : _reviewsPromise,
       // commission_exemptions: طلبات/موافقات إعفاء العمولة. عامة القراءة (الزبون يحتاجها لحساب الرسوم)،
       // لكن 'approved' فيها يكتبه الأدمن فقط (firestore.rules) — هذا هو مصدر الحقيقة الوحيد للإعفاء.
-      window.authApi.listCollection('commission_exemptions')
+      fastExemptionsReq || window.authApi.listCollection('commission_exemptions')
     ]);
+    if (deferReviews && merchantsRes.status === 'fulfilled') {
+      _reviewsPromise.then(list => {
+        if (!list.length) return;
+        attachReviews(list); // data.merchants الحالية وقت الوصول
+        const typing = document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+        if (publicStoreMerchantId && !typing) refreshStorefrontView();
+      }).catch(e => console.error('Storage error while loading product reviews:', e));
+    }
 
     if (_fastSlug && merchantsRes.status !== 'fulfilled') {
       // ما لقينا التاجر بالاستعلام السريع (مثلاً رابطه مشتق ولم يُحفظ) — نرجع للتحميل الكامل المعتاد
@@ -1229,12 +1245,7 @@ async function fetchRemoteData() {
     // from the server on every fetch (not appended) so a review deleted by the merchant/admin
     // for moderation actually disappears instead of lingering from a stale local copy.
     if (reviewsRes.status === 'fulfilled') {
-      const allReviews = reviewsRes.value;
-      data.merchants.forEach(m => {
-        (m.products || []).forEach(p => {
-          p.reviews = allReviews.filter(r => r.merchantId === m.id && r.productId === p.id);
-        });
-      });
+      if (!deferReviews) attachReviews(reviewsRes.value);
     } else {
       console.error('Storage error while loading product reviews:', reviewsRes.reason);
     }
