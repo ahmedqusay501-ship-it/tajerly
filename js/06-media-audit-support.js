@@ -75,7 +75,11 @@ async function saveData() {
       // reloading the page out from under them. Only if it's STILL conflicting after
       // retries do we fall back to the old, safer-but-destructive reload.
       let settingsSaved = false;
-      for (let attempt = 1; attempt <= 3 && !settingsSaved; attempt++) {
+      const settingsEmp = typeof currentEmployee === 'function' ? currentEmployee() : null;
+      if (!privateDataLoaded && (currentRole === 'admin' || (currentRole === 'employee' && settingsEmp && settingsEmp.ownerType === 'admin'))) {
+        showToast('ما انحفظت الإعدادات والحسابات — ما گدرنا نقرا البيانات الخاصة. حدّث الصفحة وأعد المحاولة', 8000);
+      }
+      for (let attempt = 1; attempt <= 3 && !settingsSaved && privateDataLoaded; attempt++) {
         const current = await window.storage.get('platform-settings', true).catch(() => null);
         const remoteVersion = current && current.value ? (JSON.parse(current.value).version || 0) : 0;
         if (remoteVersion !== loadedVersion) {
@@ -89,7 +93,9 @@ async function saveData() {
         // 'admin-credentials' doc (see saveAdminCredentials) which only the real admin can
         // write. This doc stays writable by 'settings'-permission employees for pricing only.
         const { adminUsername: _au, adminPassword: _ap, ...publicSettings } = data.settings;
-        await window.storage.set('platform-settings', JSON.stringify({ settings: publicSettings, nextId: data.nextId, version: data.version, announcements: data.announcements, ledgerClosures: data.ledgerClosures, agentLedgerClosures: data.agentLedgerClosures, agentSettlements: data.agentSettlements, agentCashLogs: data.agentCashLogs, agentAdjustments: data.agentAdjustments, subscriptionPayments: data.subscriptionPayments, merchantPayments: data.merchantPayments, merchantSheetResetAt: data.merchantSheetResetAt, merchantSheetResets: data.merchantSheetResets }), true);
+        // الخاصة أولاً: لو فشلت ما ننحذف من العامة
+        await window.storage.set('platform-private', JSON.stringify({ announcements: data.announcements, ledgerClosures: data.ledgerClosures, agentLedgerClosures: data.agentLedgerClosures, agentSettlements: data.agentSettlements, agentCashLogs: data.agentCashLogs, agentAdjustments: data.agentAdjustments, subscriptionPayments: data.subscriptionPayments, merchantPayments: data.merchantPayments, merchantSheetResetAt: data.merchantSheetResetAt, merchantSheetResets: data.merchantSheetResets }), true);
+        await window.storage.set('platform-settings', JSON.stringify({ settings: publicSettings, nextId: data.nextId, version: data.version }), true);
         loadedVersion = data.version;
         settingsSaved = true;
       }

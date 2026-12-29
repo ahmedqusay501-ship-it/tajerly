@@ -204,6 +204,16 @@ service cloud.firestore {
       allow write: if isAdmin() || isAdminEmployee('settings');
     }
 
+    // البيانات المالية ورسائل الإدارة: للأدمن والتجار والموظفين والمندوبين فقط، مو للزبون.
+    match /storage/platform-private {
+      allow read: if isAdmin() ||
+        (signedIn() && (
+          exists(/databases/$(database)/documents/merchants/$(request.auth.uid)) ||
+          (exists(/databases/$(database)/documents/employees/$(request.auth.uid)) && employeeDoc().status == 'active')
+        ));
+      allow write: if isAdmin() || isAdminEmployee('settings');
+    }
+
     // ---------------------------------------------------------------------------------
     // storage/admin-credentials — يوزر نيم + هاش باسورد الأدمن فقط. مقروءة من الجميع
     // (شاشة تسجيل الدخول تتحقق منها محلياً قبل أي مصادقة Firebase)، لكن الكتابة محصورة

@@ -896,6 +896,9 @@ let lastSyncedMerchantSnapshots = new Map();
 // the admin deleted it locally, which is how saveData() below knows to call deleteDoc for it
 // (unlike merchants/orders, an offer really can disappear entirely, not just change status).
 let lastSyncedOfferSnapshots = new Map();
+// [أمان] البيانات المالية ورسائل الإدارة بوثيقة storage/platform-private (ما يقراها الزبون).
+// true = قرينا الوثيقة (أو تأكدنا إنها بعد ما انشأت)؛ بدونها ما نكتب حتى ما نمسح السجلات.
+let privateDataLoaded = false;
 // Set inside fetchRemoteData() when 'orders' comes back permission-denied while someone is
 // actually signed into the app (see the comment there) — checked right after login and on
 // every live-refresh tick so the person gets told plainly instead of just seeing an
@@ -948,12 +951,14 @@ async function fetchRemoteData() {
   // زبون المتجر: طلب التاجر والإعفاءات ينطلق مع الإعدادات، وما يطلب وثائق الإدارة.
   const fastSlug = window.authApi && !window.authApi.currentUid() ? storeFastSlug() : null;
   const early = req => { req.catch(() => {}); return req; }; // الخطأ يتعالج عند الـ await تحت
-  const [settingsReq, credsReq, auditReq] = ['platform-settings', 'admin-credentials', 'audit-log']
+  const [settingsReq, credsReq, auditReq, privateReq] = ['platform-settings', 'admin-credentials', 'audit-log', 'platform-private']
     .map(key => (fastSlug && key !== 'platform-settings') ? Promise.resolve(null) : early(window.storage.get(key, true)));
   const fastMerchantReq = fastSlug && early(window.authApi.listMerchantBySlug(fastSlug));
   const fastExemptionsReq = fastSlug && early(window.authApi.listCollection('commission_exemptions'));
   // أول ظهور للمتجر ما ينتظر التقييمات (إلا صفحة الهبوط ?lp لأنها ما تُعاد رسمها).
   const deferReviews = !!fastSlug && !data.merchants.length && !new URLSearchParams(location.search).get('lp');
+  let publicSettingsOk = false;
+  let loaded = {};
   try {
     // Pricing/shipping settings + the shared id counter live in one small doc — writable by
     // 'settings'-permission employees too, publicly readable (customers need fee/shipping-zone
@@ -961,7 +966,24 @@ async function fetchRemoteData() {
     // 'admin-credentials' below — so an employee with 'settings' access can never touch them.
     const result = await settingsReq;
     if (result && result.value) {
-      const loaded = JSON.parse(result.value);
+      loaded = JSON.parse(result.value);
+      publicSettingsOk = true;
+    }
+  } catch (e) {
+    if (e && e.message !== 'key not found') console.error('Storage error while loading settings:', e);
+  }
+  privateDataLoaded = false;
+  if (!fastSlug && !storeFastSlug()) {
+    try {
+      Object.assign(loaded, JSON.parse((await privateReq).value));
+      privateDataLoaded = true;
+    } catch (e) {
+      // ما انشأت بعد = البيانات لسا بالوثيقة العامة، وأول حفظ للأدمن ينقلها
+      if (e && e.message === 'key not found') privateDataLoaded = publicSettingsOk;
+      else if (!isPermissionDeniedError(e)) console.error('Storage error while loading private data:', e);
+    }
+  }
+    if (publicSettingsOk) {
       data.settings = { ...data.settings, ...(loaded.settings || {}) };
       data.nextId = loaded.nextId || data.nextId;
       data.version = loaded.version || 0;
@@ -972,13 +994,12 @@ async function fetchRemoteData() {
       data.agentCashLogs = Array.isArray(loaded.agentCashLogs) ? loaded.agentCashLogs : (data.agentCashLogs || []);
       data.subscriptionPayments = Array.isArray(loaded.subscriptionPayments) ? loaded.subscriptionPayments : (data.subscriptionPayments || []);
       data.merchantPayments = Array.isArray(loaded.merchantPayments) ? loaded.merchantPayments : (data.merchantPayments || []);
-      data.merchantSheetResetAt = typeof loaded.merchantSheetResetAt === 'string' ? loaded.merchantSheetResetAt : '';
-      data.merchantSheetResets = loaded.merchantSheetResets || {};
+      if (privateDataLoaded || loaded.merchantSheetResetAt !== undefined) {
+        data.merchantSheetResetAt = typeof loaded.merchantSheetResetAt === 'string' ? loaded.merchantSheetResetAt : '';
+        data.merchantSheetResets = loaded.merchantSheetResets || {};
+      }
       data.agentAdjustments = Array.isArray(loaded.agentAdjustments) ? loaded.agentAdjustments : (data.agentAdjustments || []);
     }
-  } catch (e) {
-    if (e && e.message !== 'key not found') console.error('Storage error while loading settings:', e);
-  }
   loadedVersion = data.version || 0;
 
   try {
