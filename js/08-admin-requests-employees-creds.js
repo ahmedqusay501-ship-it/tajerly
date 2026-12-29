@@ -290,7 +290,7 @@ async function confirmApprove() {
   // individually — separately from every other merchant's.
   if (window.authApi && m.authUid) {
     try {
-      const { password: _pw, _docId: _dId, ...publicFields } = m;
+      const { password: _pw, _docId: _dId, productCosts: _pc, ...publicFields } = m;
       await window.authApi.saveDoc('merchants', m.authUid, publicFields);
       await window.authApi.saveDoc('merchant_private', m.authUid, { balance: m.balance || 0, salesCount: m.salesCount || 0 });
       // The old pending-request document (keyed by the local id, not the new uid) is now

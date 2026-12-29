@@ -116,7 +116,7 @@ async function saveData() {
       const merchantWrites = [];
       data.merchants.filter(m => m.authUid).forEach(m => {
         // commissionRequests deliberately excluded: they live in commission_exemptions now (admin-approved).
-        const { password: _pw, balance: _b, salesCount: _s, authUid: _a, _docId: _d, commissionRequests: _cr, ...publicFields } = m;
+        const { password: _pw, balance: _b, salesCount: _s, authUid: _a, _docId: _d, commissionRequests: _cr, productCosts: _pc, ...publicFields } = m;
         const json = JSON.stringify(publicFields);
         if (lastSyncedMerchantSnapshots.get(m.authUid) !== json) {
           pendingOrderWrites++; // نفس حارس الـ poller: ما يجلب نسخة قديمة فوق تعديل لسا ما وصل

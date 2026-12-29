@@ -343,6 +343,23 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------------------------
+    // product_costs/{merchantUid} — سعر شراء كل منتج (تكلفة التاجر) لحساب صافي الربح عنده.
+    // سرّي تماماً: ما يقراه أي زبون أو زائر. القراءة للتاجر/موظفه بصلاحية المنتجات أو الأرباح
+    // والأدمن فقط، والكتابة للتاجر/موظفه بصلاحية المنتجات فقط. الوثيقة فيها حقل واحد: costs
+    // (خريطة: معرّف المنتج -> رقم التكلفة). لا تُضمَّن أبداً بوثيقة التاجر العامة.
+    // ---------------------------------------------------------------------------------
+    match /product_costs/{merchantUid} {
+      allow read: if isAdmin() ||
+        isMerchantOrItsEmployee(merchantUid, 'products') ||
+        isMerchantOrItsEmployee(merchantUid, 'earnings');
+
+      allow write: if isMerchantOrItsEmployee(merchantUid, 'products') &&
+        request.resource.data.keys().hasOnly(['costs']) &&
+        request.resource.data.costs is map &&
+        request.resource.data.costs.size() <= 1000;
+    }
+
+    // ---------------------------------------------------------------------------------
     // support_chats/{uid} — محادثة دعم بين طرف واحد (تاجر أو مندوب توصيل) والإدارة
     // ("دعم التاجر" / "دعم المندوب" بالكود). مفتاح الوثيقة = نفس authUid تبع الطرف
     // (متل merchants/merchant_private، أو employees بالنسبة لمندوب توصيل). موظفي

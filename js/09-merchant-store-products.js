@@ -657,6 +657,7 @@ function renderProductList(m) {
         <label>اسم المنتج</label><input id="edit-name-${p.id}" value="${esc(p.name)}">
         <label>السعر (دينار)</label><input type="number" id="edit-price-${p.id}" value="${p.price}">
         <label>السعر السابق (اختياري، يطلع مشطوب)</label><input type="number" id="edit-oldprice-${p.id}" value="${p.oldPrice || ''}">
+        <label>سعر شراء القطعة (تكلفتك، سرّي: ما يظهر للزبون، يُستخدم لحساب صافي ربحك)</label><input type="number" id="edit-cost-${p.id}" value="${(m.productCosts || {})[p.id] ?? ''}" placeholder="اتركه فارغاً إن ما تبي تحدده">
         <label>وصف القطعة (اختياري)</label><textarea id="edit-desc-${p.id}">${esc(p.description || '')}</textarea>
         <label>الألوان — لكل لون أضف مقاساته وكمية كل مقاس (اضغط على أي مقاس لتعديل كميته)</label>
         ${colorVariantBuilderHtml(`p:${m.id}:${p.id}`)}
@@ -715,6 +716,7 @@ function renderProductList(m) {
           ${sizesLabel ? `<div class="product-sizes-label">مقاسات: ${sizesLabel}</div>` : ''}
           ${colorsHtml ? `<div style="margin:4px 0;">${colorsHtml}</div>` : ''}
           ${(!p.sizes.length && !p.colors.length) ? `<div class="product-sizes-label">${typeof p.stock === 'number' ? 'الكمية المتبقية: ' + p.stock : 'كمية غير محدودة'}</div>` : ''}
+          <div style="margin-top:4px;">${productNetProfitHtml(m, p)}</div>
           <div style="margin-top:4px;">${commissionExemptionRowHtml(m, p)}</div>
         </span>
       </span>
@@ -893,6 +895,8 @@ function saveProductEdit(merchantId, productId) {
   p.stock = stockRaw === '' ? null : (parseInt(stockRaw) || 0);
   const categorySelect = document.getElementById(`edit-category-${productId}`);
   if (categorySelect) p.categoryId = categorySelect.value ? parseInt(categorySelect.value) : null;
+  const costInput = document.getElementById(`edit-cost-${productId}`);
+  if (costInput) saveProductCost(m, productId, costInput.value);
   editingProductId = null;
   saveData();
   renderMerchantPanel();
@@ -1289,4 +1293,30 @@ function copyProductLandingLink(merchantId, productId) {
   } else {
     showToast('تعذر النسخ: ' + url);
   }
+}
+
+// ---------- صافي ربح القطعة (سرّي: للتاجر فقط) ----------
+// سعر الشراء يُحفظ بوثيقة product_costs/{uid} منفصلة عن وثيقة التاجر العامة، فلا يصل للزبون أبداً.
+// صافي الربح للقطعة = سعر البيع − رسم المنصة المستقطع منك − استقطاع القطعة − سعر الشراء.
+// الكوبونات لا تدخل هنا لأنها تُحسب على الفاتورة كلها، وليس على القطعة.
+function saveProductCost(m, productId, rawValue) {
+  if (!m.productCosts) m.productCosts = {};
+  const v = String(rawValue ?? '').trim();
+  if (v === '') delete m.productCosts[productId];
+  else m.productCosts[productId] = Math.max(0, parseFloat(v) || 0);
+  if (!window.authApi || !m.authUid) return;
+  window.authApi.saveDoc('product_costs', m.authUid, { costs: m.productCosts })
+    .catch(() => showToast('تعذّر حفظ سعر الشراء، حاول مرة ثانية'));
+}
+
+function productNetProfitHtml(m, p) {
+  const cost = (m.productCosts || {})[p.id];
+  if (cost === undefined || cost === null) {
+    return `<div class="product-sizes-label" style="color:var(--text-mute);">أضف سعر الشراء لتعرف صافي ربحك من هذي القطعة</div>`;
+  }
+  const fee = calcFee(m, p.price, p.id).merchant;
+  const deduction = calcItemDeduction(m, p.price);
+  const net = p.price - fee - deduction - cost;
+  const color = net < 0 ? 'var(--danger, #c0392b)' : 'var(--success, #1e8e4f)';
+  return `<div class="product-sizes-label">التكلفة: ${fmtNum(cost)} د · صافي الربح: <b style="color:${color};">${fmtNum(net)} د</b> <span style="color:var(--text-mute);">(قبل الكوبونات)</span></div>`;
 }

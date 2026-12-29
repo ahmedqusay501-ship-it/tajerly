@@ -1171,7 +1171,12 @@ async function fetchRemoteData() {
       } else {
         console.error('Storage error while loading commission exemptions:', exemptionsRes.reason);
       }
-      const approvedMerchants = merchantPubs.map((m, i) => ({ ...m, ...(merchantPrivs[i] || { balance: 0, salesCount: 0 }), authUid: m._uid, commissionRequests: exemptionsByMerchant.get(m._uid) || [] }));
+      // أسعار الشراء (سرّية، من وثيقة product_costs). الزوار والمحلات الأخرى يُرفض جلبها بالقواعد، فنتجاهل الخطأ بصمت.
+      const merchantCostDocs = _guestNow ? merchantPubs.map(() => null) : await Promise.all(merchantPubs.map(async m => {
+        try { return await window.authApi.getPrivateDoc('product_costs', m._uid); }
+        catch (e) { return null; }
+      }));
+      const approvedMerchants = merchantPubs.map((m, i) => ({ ...m, ...(merchantPrivs[i] || { balance: 0, salesCount: 0 }), authUid: m._uid, productCosts: (merchantCostDocs[i] && merchantCostDocs[i].costs) || {}, commissionRequests: exemptionsByMerchant.get(m._uid) || [] }));
       // Pending join requests (submitted by anyone, not yet approved — no login account exists
       // for them yet) live in their own collection so an anonymous visitor can create one
       // without needing write access to anything else.
