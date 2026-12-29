@@ -316,11 +316,10 @@ setInterval(() => {
     const w = el.clientWidth || 1;
     const cur = Math.round(Math.abs(el.scrollLeft) / w);
     const next = (cur + 1) % el.children.length;
-    // scrollIntoView also scrolls the PAGE to show the banner, which yanked a customer who had
-    // scrolled down back to the top every 4 seconds. Remember the page position and restore it.
-    const px = window.scrollX, py = window.scrollY;
-    el.children[next].scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
-    window.scrollTo(px, py);
+    // Scroll ONLY the banner's own container. scrollIntoView would also scroll the whole page
+    // to bring the banner into view, which yanked customers back to the top every 4 seconds.
+    const rtl = getComputedStyle(el).direction === 'rtl';
+    el.scrollTo({ left: (rtl ? -1 : 1) * next * w, behavior: 'smooth' });
   });
 }, 4000);
 document.addEventListener('touchstart', e => { const s = e.target.closest && e.target.closest('.store-slider'); if (s) s.dataset.touching = '1'; }, { passive: true });
