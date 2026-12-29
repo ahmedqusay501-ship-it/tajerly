@@ -944,12 +944,19 @@ async function ensureFullData() {
 }
 
 async function fetchRemoteData() {
+  // [أداء] الطلبات تنطلق سوا بدل وحد ورا وحد، وزبون المتجر ما يطلب سجل الإدارة (مرفوض له أصلاً).
+  const [settingsReq, credsReq, auditReq] = ['platform-settings', 'admin-credentials', 'audit-log'].map(key => {
+    if (key === 'audit-log' && storeFastSlug()) return Promise.resolve(null);
+    const req = window.storage.get(key, true);
+    req.catch(() => {}); // الخطأ يتعالج عند الـ await تحت
+    return req;
+  });
   try {
     // Pricing/shipping settings + the shared id counter live in one small doc — writable by
     // 'settings'-permission employees too, publicly readable (customers need fee/shipping-zone
     // info to price their own orders). Admin login credentials are NOT in here anymore — see
     // 'admin-credentials' below — so an employee with 'settings' access can never touch them.
-    const result = await window.storage.get('platform-settings', true);
+    const result = await settingsReq;
     if (result && result.value) {
       const loaded = JSON.parse(result.value);
       data.settings = { ...data.settings, ...(loaded.settings || {}) };
@@ -976,7 +983,7 @@ async function fetchRemoteData() {
     // only by the real admin (see firestore.rules), so no delegable employee permission can
     // ever reach them even with direct SDK access. Publicly readable because the login screen
     // has to compare against them locally before any Firebase Auth session exists.
-    const credResult = await window.storage.get('admin-credentials', true);
+    const credResult = await credsReq;
     if (credResult && credResult.value) {
       const loadedCreds = JSON.parse(credResult.value);
       if (loadedCreds.adminUsername) data.settings.adminUsername = loadedCreds.adminUsername;
@@ -990,7 +997,7 @@ async function fetchRemoteData() {
     // Audit trail — same publicly-readable/admin-writable shape as admin-credentials, so
     // everyone's live-refresh can display it but only a real admin session can ever append
     // to it (see logAudit below and the matching firestore.rules entry it needs).
-    const auditResult = await window.storage.get('audit-log', true);
+    const auditResult = await auditReq;
     if (auditResult && auditResult.value) {
       const loadedAudit = JSON.parse(auditResult.value);
       if (Array.isArray(loadedAudit)) data.auditLog = loadedAudit;
@@ -1131,7 +1138,7 @@ async function fetchRemoteData() {
       // offers is publicly readable (allow read: if true — see firestore.rules), so this
       // never hits the "all-or-nothing list" restriction the orders/employees fixes above
       // work around; every visitor, logged in or not, can list it the same way.
-      window.authApi.listCollection('offers'),
+      _fastSlug ? Promise.resolve([]) : window.authApi.listCollection('offers'), // العروض للسوق العام والأدمن فقط
       // product_reviews: same "publicly readable" shape as offers — any visitor, logged in
       // or not, can list every review for every merchant (see firestore.rules). Attached to
       // each product below once merchants have loaded.
@@ -1143,6 +1150,7 @@ async function fetchRemoteData() {
 
     if (_fastSlug && merchantsRes.status !== 'fulfilled') {
       // ما لقينا التاجر بالاستعلام السريع (مثلاً رابطه مشتق ولم يُحفظ) — نرجع للتحميل الكامل المعتاد
+      console.warn('Fast store load failed, loading all data:', merchantsRes.reason);
       window.__fastStoreMode = false;
       return fetchRemoteData();
     }
