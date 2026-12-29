@@ -316,7 +316,11 @@ setInterval(() => {
     const w = el.clientWidth || 1;
     const cur = Math.round(Math.abs(el.scrollLeft) / w);
     const next = (cur + 1) % el.children.length;
+    // scrollIntoView also scrolls the PAGE to show the banner, which yanked a customer who had
+    // scrolled down back to the top every 4 seconds. Remember the page position and restore it.
+    const px = window.scrollX, py = window.scrollY;
     el.children[next].scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+    window.scrollTo(px, py);
   });
 }, 4000);
 document.addEventListener('touchstart', e => { const s = e.target.closest && e.target.closest('.store-slider'); if (s) s.dataset.touching = '1'; }, { passive: true });
