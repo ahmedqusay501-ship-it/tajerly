@@ -468,6 +468,11 @@
     <div class="dash-tab active" data-dashtab-content="overview">
       <div id="id-collision-warning"></div>
 
+  <div class="card push-enable-card" data-admin-only style="display:none;">
+    <div class="card-title">🔔 إشعارات الطلبات</div>
+    <div style="font-size:12px; margin-bottom:8px;" data-push-status></div>
+    <button class="btn small" data-push-btn onclick="enablePushNotifications()">فعّل إشعارات الطلبات</button>
+  </div>
       <div class="card" id="admin-alert-summary-parent">
         <div class="card-title" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
           <span>تنبيهات تحتاج انتباهك الآن</span>
@@ -1142,6 +1147,11 @@
       </div>
     </div>
   </div>
+  <div class="card push-enable-card" style="display:none;">
+    <div class="card-title">🔔 إشعارات الطلبات</div>
+    <div style="font-size:12px; margin-bottom:8px;" data-push-status></div>
+    <button class="btn small" data-push-btn onclick="enablePushNotifications()">فعّل إشعارات الطلبات</button>
+  </div>
   <div class="card">
     <div id="agent-personal-summary"><div class="empty">جاري التحميل…</div></div>
   </div>
@@ -1180,11 +1190,6 @@
     <button class="btn small" onclick="changeAdminPassword()">تحديث بيانات الدخول</button>
   </div>
 
-  <div class="card push-enable-card" style="display:none;">
-    <div class="card-title">🔔 إشعارات الطلبات</div>
-    <div style="font-size:12px; margin-bottom:8px;" data-push-status></div>
-    <button class="btn small" data-push-btn onclick="enablePushNotifications()">فعّل إشعارات الطلبات</button>
-  </div>
   <div class="card" id="admin-mfa-card"></div>
 
   <div class="card">

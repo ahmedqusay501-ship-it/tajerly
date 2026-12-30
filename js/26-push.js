@@ -32,6 +32,7 @@ function refreshOnePushCard(card) {
     }
     return;
   }
+  if (card.hasAttribute('data-admin-only') && currentRole !== 'admin') { card.style.display = 'none'; return; }
   card.style.display = '';
   const perm = Notification.permission;
   if (perm === 'granted') {
@@ -102,5 +103,5 @@ async function syncPushTokenIfGranted() {
 
 refreshPushCard();
 syncPushTokenIfGranted();
-setInterval(syncPushTokenIfGranted, 20000);
+setInterval(() => { refreshPushCard(); syncPushTokenIfGranted(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshPushCard(); syncPushTokenIfGranted(); } });
