@@ -17,8 +17,9 @@ function pushIsIOSNotInstalled() {
 
 // يعرض حالة الإشعارات بالبطاقة: غير مفعّلة (زر) / مفعّلة / محظورة من المتصفح / آيفون لازم يثبّت الموقع.
 function refreshPushCard() {
-  const card = document.getElementById('push-enable-card');
-  if (!card) return;
+  document.querySelectorAll('.push-enable-card').forEach(refreshOnePushCard);
+}
+function refreshOnePushCard(card) {
   const btn = card.querySelector('[data-push-btn]');
   const status = card.querySelector('[data-push-status]');
   if (!pushSupported()) {
