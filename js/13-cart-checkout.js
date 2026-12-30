@@ -1061,7 +1061,7 @@ function renderTrackedGroups() {
   // the delivery-code fields (and which one has focus) so it never vanishes while they type.
   const keptCodes = {}; let focusedId = null;
   results.querySelectorAll('input[id^="delivery-code-input-"]').forEach(inp => { keptCodes[inp.id] = inp.value; if (document.activeElement === inp) focusedId = inp.id; });
-  results.innerHTML = lastTrackedGroups.map(g => {
+  results.innerHTML = lastTrackedGroups.filter(g => Number.isSafeInteger(g.groupId)).map(g => {
     const items = g.items || [];
     const total = items.reduce((s, o) => s + (o.price || 0) + (o.shippingFee || 0), 0);
     const itemsHtml = items.map(o => `

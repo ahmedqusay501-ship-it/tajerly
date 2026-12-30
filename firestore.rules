@@ -566,6 +566,8 @@ service cloud.firestore {
           && d.customerPhone is string && d.customerPhone.size() > 0 && d.customerPhone.size() <= 30
           && d.customerAddress is string && d.customerAddress.size() <= 600
           && d.get('productName', '') is string && d.get('productName', '').size() <= 300
+          && d.get('governorate', '') is string && d.get('governorate', '').size() <= 120
+          && d.get('area', '') is string && d.get('area', '').size() <= 120
           // [أمان] المعرّفات تُدمج بالواجهة داخل onclick="...(${id})" بدون تهريب، فلازم تكون أرقاماً فقط
           // (genId() يرجع رقماً) — وإلا زبون يزرع نصاً بـ orderGroupId يتنفّذ عند التاجر/الأدمن.
           && d.id is number && d.merchantId is number
@@ -801,7 +803,8 @@ service cloud.firestore {
       allow create: if
         trackingKey == (request.resource.data.merchantAuthUid + '_' + request.resource.data.phone) &&
         exists(/databases/$(database)/documents/merchants/$(request.resource.data.merchantAuthUid)) &&
-        request.resource.data.orders.size() == 1;
+        request.resource.data.orders.size() == 1 &&
+        request.resource.data.orders[0].groupId is int;
 
       // تحديث لاحق: إما تاجر/موظفه أو الأدمن (أو موظف الشحن) وقت تغيير حالة طلب
       // موجود أصلاً — أو زبون غير مسجل يسوي طلب ثاني (يرجع لنفس المتجر برقم هاتفه
@@ -816,7 +819,8 @@ service cloud.firestore {
           // [أمان] الزبون غير المسجل يضيف فاتورة واحدة بالضبط، والعناصر القديمة لازم تبقى كما هي حرفياً
           // (مقارنة بادئة القائمة بالتقطيع list[0:n]) — فلا يقدر يعدّل أو يحذف حالة/أسعار فواتير سابقة.
           request.resource.data.orders.size()   ==  resource.data.orders.size() + 1 &&
-          request.resource.data.orders[0:resource.data.orders.size()] == resource.data.orders
+          request.resource.data.orders[0:resource.data.orders.size()] == resource.data.orders &&
+          request.resource.data.orders[resource.data.orders.size()].groupId is int
         );
 
       allow delete: if isAdmin();

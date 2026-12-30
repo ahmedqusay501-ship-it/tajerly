@@ -860,7 +860,7 @@ function renderAccounting() {
         <input type="checkbox" style="width:auto; margin-top:3px;" ${checked} onchange="toggleAccountingOrderSelection(${o.id}, this.checked)">
         <span>${m ? esc(m.shop) : '—'} — ${esc(o.productName)} ${o.cancelled ? '<span class="badge rejected">ملغي</span>' : `<span class="badge ${o.status}">${orderStatusLabel(o.status)}</span>`}<br>
         <span style="color:var(--text-mute); font-size:11px;">${dateStr}</span><br>
-        <span style="color:var(--text-mute); font-size:11px;">السعر: ${fmtNum(o.price)} د — رسم زبون: ${fmtNum(o.feeFromCustomer)} د — رسم تاجر: ${fmtNum(o.feeFromMerchant)} د${o.itemDeduction ? ' — استقطاع قطعة: ' + fmtNum(o.itemDeduction) + ' د' : ''}${o.couponDiscount ? ' — خصم كوبون ' + esc(o.couponCode || '') + ': ' + fmtNum(o.couponDiscount) + ' د' : ''} — شحن: ${fmtNum((o.shippingFee || 0))} د — ${o.governorate || ''}</span></span>
+        <span style="color:var(--text-mute); font-size:11px;">السعر: ${fmtNum(o.price)} د — رسم زبون: ${fmtNum(o.feeFromCustomer)} د — رسم تاجر: ${fmtNum(o.feeFromMerchant)} د${o.itemDeduction ? ' — استقطاع قطعة: ' + fmtNum(o.itemDeduction) + ' د' : ''}${o.couponDiscount ? ' — خصم كوبون ' + esc(o.couponCode || '') + ': ' + fmtNum(o.couponDiscount) + ' د' : ''} — شحن: ${fmtNum((o.shippingFee || 0))} د — ${esc(o.governorate)}</span></span>
       </div>`;
     }).join('');
   }
