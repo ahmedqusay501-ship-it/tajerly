@@ -48,6 +48,7 @@ function sanitizeRecord(o) {
     else if (['price', 'oldPrice', 'stock', 'maxUses', 'usedCount'].includes(k)) { if (typeof v !== 'number' && !/^\d*\.?\d*$/.test(v)) o[k] = null; }
     else if ((k === 'image' || k === 'images') && typeof v === 'string') { if (/[<>"]/.test(v)) o[k] = ''; }
     else if (k === 'images' && Array.isArray(v)) o[k] = v.filter(s => typeof s === 'string' && !/[<>"]/.test(s));
+    else if (['customDomain', 'shortSlug', 'linkSlug'].includes(k)) { if (/[<>"'&]/.test(v)) o[k] = ''; }
     else if (k === 'permissions') o[k] = Array.isArray(v) ? v.filter(p => /^[\w-]+$/.test(p)) : [];
     else if (k === 'coupons' && Array.isArray(v)) v.forEach(c => { if (c) { c.value = Number(c.value) || 0; sanitizeRecord(c); } });
     else sanitizeRecord(v);

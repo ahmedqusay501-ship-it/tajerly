@@ -51,7 +51,8 @@ function normalizeDomain(d) {
 }
 function merchantForHostname(hostname) {
   const host = normalizeDomain(hostname);
-  if (!host) return null;
+  // دومين المنصة نفسه ما ينربط بأي متجر، حتى لو موجود هيچ قيمة بالقاعدة.
+  if (!host || host === 'tajerly.shop') return null;
   return data.merchants.find(m => m.customDomain && normalizeDomain(m.customDomain) === host && m.status === 'active') || null;
 }
 function routeOnLoad() {

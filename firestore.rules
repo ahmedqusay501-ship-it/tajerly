@@ -271,6 +271,10 @@ service cloud.firestore {
           isMerchantOrItsEmployee(merchantUid, 'appearance')
         ) &&
         // التاجر/موظفه ما يقدر يغيّر حالته، هويته، ولا نسب العمولة المفروضة عليه من الإدارة
+        // [أمان] رابط المتجر والدومين قرار المنصة: تغييرها يخطف الصفحة الرئيسية أو رابط متجر ثاني.
+        merchantFieldUnchanged('customDomain', '') &&
+        merchantFieldUnchanged('shortSlug', '') &&
+        merchantFieldUnchanged('linkSlug', '') &&
         merchantFieldUnchanged('status', null) &&
         merchantFieldUnchanged('id', null) &&
         merchantFieldUnchanged('feeSource', null) &&
@@ -577,7 +581,12 @@ service cloud.firestore {
 
       function orderCreateShapeOk() {
         let d = request.resource.data;
-        return d.price is number && d.price >= 0 && d.price <= 1000000000
+        return d.keys().hasOnly(['id', 'merchantId', 'merchantAuthUid', 'productId', 'productName', 'price', 'size', 'color',
+            'customerName', 'customerPhone', 'customerAddress', 'governorate', 'area', 'shippingSpeed', 'feeFromCustomer',
+            'feeFromMerchant', 'itemDeduction', 'shippingFee', 'couponCode', 'couponDiscount', 'status', 'deliveryStatus',
+            'orderGroupId', 'removalStatus', 'cancelled', 'cancelStage', 'cancelRequestReason', 'cancelRequestedAt',
+            'merchantCancelNote', 'merchantCancelAt', 'date'])
+          && d.price is number && d.price >= 0 && d.price <= 1000000000
           && d.feeFromCustomer is number && d.feeFromCustomer >= 0 && d.feeFromCustomer <= 1000000000
           && d.feeFromMerchant is number && d.feeFromMerchant >= 0 && d.feeFromMerchant <= 1000000000
           && d.itemDeduction is number && d.itemDeduction >= 0 && d.itemDeduction <= 1000000000

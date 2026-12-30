@@ -84,7 +84,7 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
       bootApplyBrand(logo, name);
       var payload = JSON.stringify({ logo: logo, name: name });
       [m.linkSlug, m.shortSlug, bootNormHost(m.customDomain)].forEach(function (k) {
-        if (k) localStorage.setItem('boot-brand-cache:' + k, payload);
+        if (k && k !== 'tajerly.shop') localStorage.setItem('boot-brand-cache:' + k, payload);
       });
     } catch (e) {}
   }

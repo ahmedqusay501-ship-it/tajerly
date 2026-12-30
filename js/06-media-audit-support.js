@@ -120,9 +120,13 @@ async function saveData() {
       // fire-and-forget مع catch فاضي: لو انرفضت (قاعدة أو وثيقة > 1MB) يظهر "تمت الإضافة"
       // والمنتج يبقى بالذاكرة بس ويختفي بعد تحديث الصفحة.
       const merchantWrites = [];
+      const me = (typeof currentEmployee === 'function') ? currentEmployee() : null;
+      const adminSide = currentRole === 'admin' || (currentRole === 'employee' && me && me.ownerType === 'admin');
       data.merchants.filter(m => m.authUid).forEach(m => {
         // commissionRequests deliberately excluded: they live in commission_exemptions now (admin-approved).
         const { password: _pw, balance: _b, salesCount: _s, authUid: _a, _docId: _d, commissionRequests: _cr, productCosts: _pc, ...publicFields } = m;
+        // [أمان] القواعد تقفل هذي الحقول على التاجر؛ ما نرسلها (merge يبقيها كما هي بالقاعدة).
+        if (!adminSide) ['customDomain', 'shortSlug', 'linkSlug'].forEach(f => delete publicFields[f]);
         const json = JSON.stringify(publicFields);
         if (lastSyncedMerchantSnapshots.get(m.authUid) !== json) {
           pendingOrderWrites++; // نفس حارس الـ poller: ما يجلب نسخة قديمة فوق تعديل لسا ما وصل
