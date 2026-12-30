@@ -313,7 +313,6 @@ async function _platformLoginCore() {
     try {
       const adminUid = await window.authApi.signInAdmin(password);
       if (await window.authApi.isRegisteredAdmin(adminUid)) {
-        if (!(await adminMfaGate(errorBox))) return; // التحقق بخطوتين قبل تحميل أي بيانات أدمن
         await fetchRemoteData(); // reload everything under the real admin identity
         try { await scrubAdminCredentialHash(); } catch (e) { /* best effort */ }
         errorBox.textContent = '';
@@ -323,6 +322,7 @@ async function _platformLoginCore() {
       }
       await window.authApi.signOutMain(); // a real account, but not a registered admin
     } catch (e) {
+      if (e && e.code === 'admin-mfa-failed') { errorBox.textContent = 'فشل التحقق بخطوتين'; return; }
       // wrong password, or the admin Firebase account doesn't exist yet → legacy path below
     }
   }
@@ -352,9 +352,9 @@ async function _platformLoginCore() {
         // everything under the authenticated admin identity before entering the dashboard —
         // otherwise the admin panel shows stale/empty data and "Missing or insufficient
         // permissions" errors even though the login itself succeeded.
-        if (!(await adminMfaGate(errorBox))) return; // التحقق بخطوتين (لو مفعّل) قبل تحميل بيانات الأدمن
         await fetchRemoteData();
       } catch (e) {
+        if (e && e.code === 'admin-mfa-failed') { errorBox.textContent = 'فشل التحقق بخطوتين'; return; }
         if (e && e.code === 'admin-auth-password-mismatch') {
           errorBox.textContent = 'كلمة المرور تغيّرت محلياً بس ما تزامنت مع حساب الدخول الفعلي — سجّل دخول بكلمة المرور القديمة مرة، أو تواصل معي لإصلاحها';
           return;

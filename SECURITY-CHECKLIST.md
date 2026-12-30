@@ -10,7 +10,7 @@
 - [ ] Test `firestore.rules` in the Rules Playground (merchant A must not edit merchant B; visitors must not read other customers' orders).
 
 - [ ] Redeploy the Cloudflare worker (`cd tajerly-link-preview && npx wrangler deploy`) so the new security headers (anti-iframe/clickjacking, nosniff, HSTS) go live. GitHub Pages alone cannot send headers.
-- [ ] Admin 2FA: deploy `functions-admin-mfa`, enroll, test a login, then set `mfaEnforced()` to `true` in `firestore.rules` (it is `false` today, so a stolen admin password alone is enough).
+- [ ] Admin 2FA: follow `ADMIN-2FA-SETUP.md`, enroll, test a login, then set `mfaEnforced()` to `true` in `firestore.rules` (it is `false` today, so a stolen admin password alone is enough).
 - [x] n8n webhooks: removed from the code (and from the CSP). Admin notifications for join/employee requests are no longer sent; re-add later from the server side if needed.
 - [ ] GitHub → Settings → Branches: protect `main` (require PR, block force-push). Confirm Secret scanning + Push protection show as Enabled.
 

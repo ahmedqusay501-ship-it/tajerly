@@ -54,12 +54,12 @@ service cloud.firestore {
 
     // الأدمن الحقيقي = عندهم وثيقة بمجموعة admins بنفس الـ UID. هذي المجموعة ما ينكتب
     // فيها من الكود إطلاقاً (allow write: if false تحت) — تنضاف يدوياً فقط.
-    // التحقق بخطوتين للأدمن (انظر ADMIN-2FA-SETUP.md). يبقى false لحد ما تنشر دوال functions-admin-mfa
-    // وتفعّل 2FA وتجرّب الدخول بنجاح — بعدها غيّره إلى true وانشر القواعد. لو فعّلته قبلها راح ينقفل الأدمن.
+    // التحقق بخطوتين للأدمن (انظر ADMIN-2FA-SETUP.md). يبقى false لحد ما تفعّل TOTP
+    // من الإعدادات وتجرّب الدخول بنجاح — بعدها غيّره إلى true وانشر القواعد. لو فعّلته قبلها راح ينقفل الأدمن.
     function mfaEnforced() { return false; }
-    // الـ claim adminMfaUntil تضيفه دالة adminMfaVerify بعد رمز صحيح، وصلاحيته ساعات قليلة.
+    // Firebase Auth يضيف sign_in_second_factor للتوكن بعد رمز TOTP صحيح.
     function adminMfaOk() {
-      return request.auth.token.get('adminMfaUntil', 0) > request.time.toMillis();
+      return request.auth.token.firebase.get('sign_in_second_factor', '') == 'totp';
     }
     function isAdmin() {
       return signedIn()

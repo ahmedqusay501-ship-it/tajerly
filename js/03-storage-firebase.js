@@ -32,7 +32,7 @@ async function initStorage() {
     ]);
     const { initializeApp } = _fbApp;
     const { initializeFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, where, increment, writeBatch } = _fbStore;
-    const { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut: authSignOut, updatePassword } = _fbAuth;
+    const { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut: authSignOut, updatePassword, multiFactor, getMultiFactorResolver, TotpMultiFactorGenerator } = _fbAuth;
     const { getFunctions, httpsCallable } = _fbFns;
     const firebaseApp = initializeApp(firebaseConfig);
     // [أمان] Firebase App Check — يربط طلبات Firestore/Functions بموقعك الحقيقي فقط، فيصعّب إساءة استخدام
@@ -71,24 +71,46 @@ async function initStorage() {
     // the admin currently uses to log in.
     const ADMIN_AUTH_EMAIL = 'platform-admin@billionaire.local';
 
+    // دخول الأدمن: إذا الحساب مفعّل عليه TOTP، Firebase يرفض كلمة السر وحدها ويطلب الرمز.
+    async function adminSignIn(password) {
+      try { return await signInWithEmailAndPassword(auth, ADMIN_AUTH_EMAIL, password); }
+      catch (e) {
+        if (!e || e.code !== 'auth/multi-factor-auth-required') throw e;
+        const resolver = getMultiFactorResolver(auth, e);
+        const hint = resolver.hints.find(h => h.factorId === TotpMultiFactorGenerator.FACTOR_ID);
+        let msg = '';
+        while (hint) {
+          const code = await _mfaPrompt(msg);
+          if (!code) break;
+          try { return await resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(hint.uid, code)); }
+          catch (err) {
+            if (err.code !== 'auth/invalid-verification-code') break;
+            msg = 'الرمز غير صحيح، حاول مرة ثانية.';
+          }
+        }
+        throw Object.assign(new Error('admin-mfa-failed'), { code: 'admin-mfa-failed' });
+      }
+    }
+
     window.authApi = {
+      mfaEnabled() { return !!auth.currentUser && multiFactor(auth.currentUser).enrolledFactors.length > 0; },
+      async mfaStart() {
+        const user = auth.currentUser;
+        const secret = await TotpMultiFactorGenerator.generateSecret(await multiFactor(user).getSession());
+        return {
+          key: secret.secretKey,
+          uri: secret.generateQrCodeUrl('admin', 'Tajerly'),
+          confirm: code => multiFactor(user).enroll(TotpMultiFactorGenerator.assertionForEnrollment(secret, code), 'admin')
+        };
+      },
       emailFor,
       async signIn(username, password) {
         const cred = await signInWithEmailAndPassword(auth, emailFor(username), password);
         return cred.user.uid;
       },
-      async signOutMain() {
-        // إذا الأدمن كان فعّال عنده التحقق بخطوتين: نلغي الـ claim من السيرفر قبل الخروج (best effort).
-        if (window.__adminMfaActive && auth.currentUser) {
-          try { await httpsCallable(functionsApi, 'adminMfaLogout')({}); } catch (e) { /* ما نمنع الخروج */ }
-        }
-        window.__adminMfaActive = false;
-        await authSignOut(auth);
-      },
-      // استدعاء دالة سيرفر (callable) بتوكن المستخدم الحالي — يستخدمها التحقق بخطوتين.
+      async signOutMain() { await authSignOut(auth); },
+      // استدعاء دالة سيرفر (callable) بتوكن المستخدم الحالي.
       async callFunction(name, payload) { return httpsCallable(functionsApi, name)(payload || {}); },
-      // تحديث توكن الدخول ليحمل الـ claims الجديدة (adminMfaUntil) بعد التحقق.
-      async refreshIdToken() { if (auth.currentUser) await auth.currentUser.getIdToken(true); },
       async createAccount(username, password) {
         const cred = await createUserWithEmailAndPassword(secondaryAuth, emailFor(username), password);
         await authSignOut(secondaryAuth); // clean up the isolated session — admin's own login is untouched
@@ -104,7 +126,7 @@ async function initStorage() {
       // firestore.rules deliberately blocks writing that collection from the app itself).
       async ensureAdminAuth(password) {
         try {
-          const cred = await signInWithEmailAndPassword(auth, ADMIN_AUTH_EMAIL, password);
+          const cred = await adminSignIn(password);
           return { uid: cred.user.uid, justCreated: false };
         } catch (e) {
           if (e && e.code === 'auth/user-not-found') {
@@ -151,7 +173,7 @@ async function initStorage() {
       // Preferred admin login: the password is verified by Firebase Authentication itself, so no
       // password (or hash) has to exist in any readable document. Throws on a wrong password.
       async signInAdmin(password) {
-        const cred = await signInWithEmailAndPassword(auth, ADMIN_AUTH_EMAIL, password);
+        const cred = await adminSignIn(password);
         return cred.user.uid;
       },
       // True only if this uid has a document in the `admins` collection (console-only to create,
@@ -163,7 +185,8 @@ async function initStorage() {
       // Re-checks the admin's CURRENT password with Firebase (used by "change admin credentials").
       async verifyAdminPassword(password) {
         try { await signInWithEmailAndPassword(auth, ADMIN_AUTH_EMAIL, password); return true; }
-        catch (e) { return false; }
+        // طلب الرمز الثاني يعني إن كلمة المرور نفسها صحيحة
+        catch (e) { return e.code === 'auth/multi-factor-auth-required'; }
       },
       async syncAdminAuthPassword(newPassword) {
         if (!auth.currentUser) return false;
