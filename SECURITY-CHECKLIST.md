@@ -11,7 +11,7 @@
 
 - [ ] Redeploy the Cloudflare worker (`cd tajerly-link-preview && npx wrangler deploy`) so the new security headers (anti-iframe/clickjacking, nosniff, HSTS) go live. GitHub Pages alone cannot send headers.
 - [ ] Admin 2FA: deploy `functions-admin-mfa`, enroll, test a login, then set `mfaEnforced()` to `true` in `firestore.rules` (it is `false` today, so a stolen admin password alone is enough).
-- [ ] n8n webhooks (`N8N_JOIN_WEBHOOK_URL`, `N8N_EMPLOYEE_WEBHOOK_URL` in `js/08-...`) are public URLs: anyone can POST to them and spam your notifications. Add a header-auth check in n8n or move the trigger to a Firestore-based one.
+- [x] n8n webhooks: removed from the code (and from the CSP). Admin notifications for join/employee requests are no longer sent; re-add later from the server side if needed.
 - [ ] GitHub → Settings → Branches: protect `main` (require PR, block force-push). Confirm Secret scanning + Push protection show as Enabled.
 
 ## Known limitation
