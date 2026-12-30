@@ -449,6 +449,13 @@ service cloud.firestore {
       allow read: if isAdmin() || isAdminEmployee('requests');
       // [أمان] مفتوح للزوار لكن بحدود: أطوال نصوص معقولة وبلا بيانات ثقيلة (يمنع حشو القاعدة بوثائق ضخمة).
       allow create: if request.resource.data.status == 'pending' &&
+        // [أمان] حقول نموذج الانضمام فقط (newPendingMerchant) — أي حقل مزروع يُرفض.
+        request.resource.data.keys().hasOnly(['id', 'name', 'shop', 'phone', 'governorate', 'area', 'category', 'type',
+          'description', 'expectedDailyOrders', 'referralCode', 'status', 'username', 'password', 'products', 'theme',
+          'dashboardColor', 'visits', 'balance', 'salesCount', 'linkSlug', 'shortSlug', 'feeSource', 'feeType',
+          'feeAmount', 'feeCustomer', 'feeMerchant', 'itemDeduction', 'itemDeductionPercent', 'shippingAmount',
+          'deliverySpeeds', 'ownDelivery', 'deliveryPriceSource', 'ownDeliveryPrice', 'ownDeliveryDays',
+          'ownDeliveryGovernorates', 'ownDeliveryAreaPrices']) &&
         request.resource.data.username == '' &&
         request.resource.data.password == '' &&
         request.resource.data.balance == 0 &&
@@ -586,7 +593,9 @@ service cloud.firestore {
         request.resource.data.removalStatus == null &&
         (!('cancelled' in request.resource.data) || request.resource.data.cancelled == false) &&
         orderCreateShapeOk() &&
-        exists(/databases/$(database)/documents/merchants/$(request.resource.data.merchantAuthUid));
+        exists(/databases/$(database)/documents/merchants/$(request.resource.data.merchantAuthUid)) &&
+        // [أمان] رقم المتجر لازم يطابق حساب التاجر، وإلا تنحسب طلبات ملفقة على متجر ثاني.
+        get(/databases/$(database)/documents/merchants/$(request.resource.data.merchantAuthUid)).data.id == request.resource.data.merchantId;
 
       allow update: if isAdmin() || isAdminEmployee('orders') || isAdminEmployee('accounting') ||
         // موظف صلاحية "shipping" فقط: يقدر يسجل الطلب واصل/غير واصل أو يلغيه مع السبب —
@@ -643,6 +652,8 @@ service cloud.firestore {
           // التاجر/موظفه يقدر يغيّر حالة الطلب والشحن فقط — مو السعر ولا بيانات
           // الزبون ولا صاحب الطلب (يمنع تلاعب أو "سرقة" طلب تاجر ثاني).
           request.resource.data.merchantAuthUid == resource.data.merchantAuthUid &&
+          // [أمان] المعرّفات ثابتة: تغييرها ينقل الطلب لمتجر ثاني أو يزرع كود داخل onclick.
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'merchantId', 'orderGroupId', 'productId']) &&
           // [أمان] الرصيد يُحتسب عند التسليم (deliveryStatus == 'delivered') — فالتاجر لا يملك أن يضع
           // 'delivered' أو 'returned' بنفسه: يقدر فقط يسلّم للتوصيل (none <-> with_shipping). التسليم الفعلي
           // يسجّله الأدمن أو المندوب المخصص (الفروع الأخرى بهذه القاعدة).
@@ -910,6 +921,8 @@ service cloud.firestore {
       allow create: if request.resource.data.keys().hasOnly(['id', 'agentId', 'agentName', 'amount', 'note', 'at', 'status',
                          'type', 'merchantId', 'merchantAuthUid', 'requestId', 'decidedAt', 'decidedBy'])
         && payShapeOk()
+        // [أمان] المعرّف يدخل بأزرار لوحة الأدمن والتاجر — بالشكل اللي يولّده التطبيق فقط.
+        && payId.matches('^pay-[0-9]+-[a-z0-9]*$') && request.resource.data.id == payId
         && ((isDeliveryAgent()
               && request.resource.data.agentId == employeeDoc().id
               && request.resource.data.status == 'pending')

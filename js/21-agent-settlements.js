@@ -425,7 +425,7 @@ function agentRequestsBannerHtml(agent) {
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
       <span>🔔 <b>الأدمن يطلب منك تسديد ${money(r.amount)}</b> — ${esc(SETTLE_LABELS[r.type] || '')}${r.note ? ' — ' + esc(r.note) : ''}
         <span style="font-size:11px; color:var(--text-mute);">(${new Date(r.at).toLocaleString('ar-IQ')})</span></span>
-      <button class="btn small" onclick="openAgentPayModal({type:'${r.type === 'delivery' ? 'delivery' : 'platform'}', amount:${r.amount}, requestId:'${esc(r.id)}'})">دفع الآن</button>
+      <button class="btn small" onclick="openAgentPayModal({type:'${r.type === 'delivery' ? 'delivery' : 'platform'}', amount:${r.amount}, requestId:${jsAttr(r.id)}})">دفع الآن</button>
     </div>
   </div>`).join('');
 }
@@ -440,7 +440,7 @@ function renderAgentPendingPayments(agentId, withMerchantFeed) {
   if (openReqs.length) {
     html += `<div style="margin-bottom:8px;"><b style="font-size:12.5px;">طلبات دفعة مفتوحة عند المندوب</b>${openReqs.map(r => `<div class="list-item" style="margin-top:4px;">
       <span>📨 ${money(r.amount)} — ${esc(SETTLE_LABELS[r.type] || '')}${r.note ? ' — ' + esc(r.note) : ''} <span style="color:var(--text-mute); font-size:11px;">(${new Date(r.at).toLocaleString('ar-IQ')})</span></span>
-      <button class="btn danger small" onclick="cancelPayRequest('${esc(r.id)}')">إلغاء الطلب</button></div>`).join('')}</div>`;
+      <button class="btn danger small" onclick="cancelPayRequest(${jsAttr(r.id)})">إلغاء الطلب</button></div>`).join('')}</div>`;
   }
   if (pending.length || rejected.length) {
     html += `<div style="margin-bottom:10px;"><b style="font-size:12.5px;">دفعات بانتظار موافقتك${pending.length ? ' (' + pending.length + ')' : ''}</b>
@@ -448,8 +448,8 @@ function renderAgentPendingPayments(agentId, withMerchantFeed) {
         <span>⏳ ${new Date(p.at).toLocaleString('ar-IQ')} — <b>${money(p.amount)}</b> — <span style="color:#1D4ED8;">${esc(payKindLabel(p))}</span>${p.note ? ' — ' + esc(p.note) : ''}
           <span style="color:var(--text-mute); font-size:11px;">(هل وصلتك؟)</span></span>
         <span style="display:flex; gap:6px;">
-          <button class="btn small" onclick="decideAgentPayment('${esc(p.id)}','confirmed')">✓ تم الاستلام</button>
-          <button class="btn danger small" onclick="decideAgentPayment('${esc(p.id)}','rejected')">✕ لم يتم الاستلام</button>
+          <button class="btn small" onclick="decideAgentPayment(${jsAttr(p.id)},'confirmed')">✓ تم الاستلام</button>
+          <button class="btn danger small" onclick="decideAgentPayment(${jsAttr(p.id)},'rejected')">✕ لم يتم الاستلام</button>
         </span></div>`).join('')}
       ${rejected.map(p => `<div style="font-size:11.5px; color:var(--text-mute); padding:4px 0;">✕ لم تُستلم: ${new Date(p.at).toLocaleString('ar-IQ')} — ${money(p.amount)} — ${esc(payKindLabel(p))}${p.rejectReason ? ' — ' + esc(p.rejectReason) : ''}</div>`).join('')}
     </div>`;
@@ -475,7 +475,7 @@ function renderAgentCashLogs(agentId) {
   if (logs.length === 0) return '<div class="empty">ما فيه أي استلام مؤكَّد من هذا المندوب</div>';
   return logs.map(l => `<div class="list-item">
     <span>${new Date(l.at).toLocaleString('ar-IQ')} — <b>${money(l.amount)}</b> — <span style="color:#1D4ED8;">${esc(l.label)}</span>${l.note ? ' — ' + esc(l.note) : ''} <span style="color:var(--text-mute); font-size:11px;">(${esc(l.by)})</span></span>
-    <button class="btn danger small" onclick="${l.kind === 'pay' ? 'deleteAgentPayment' : 'deleteAgentCashLog'}('${esc(l.id)}')">حذف</button>
+    <button class="btn danger small" onclick="${l.kind === 'pay' ? 'deleteAgentPayment' : 'deleteAgentCashLog'}(${jsAttr(l.id)})">حذف</button>
   </div>`).join('');
 }
 
@@ -510,8 +510,8 @@ function merchantAgentStatementHtml(merchantId) {
   const pendingRows = pays.filter(p => p.status === 'pending').map(p => `<div class="list-item" style="border:1px solid #FDE68A; background:#FFFBEB; border-radius:8px; padding:8px; margin-top:6px;">
     <span>💵 المندوب ${esc(p.agentName || '')} يقول دفع لك <b>${money(p.amount)}</b>${p.note ? ' — ' + esc(p.note) : ''} <span style="color:var(--text-mute); font-size:11px;">(${new Date(p.at).toLocaleString('ar-IQ')})</span></span>
     <span style="display:flex; gap:6px;">
-      <button class="btn small" onclick="decideAgentPayment('${esc(p.id)}','confirmed')">✓ تم الاستلام</button>
-      <button class="btn danger small" onclick="decideAgentPayment('${esc(p.id)}','rejected')">✕ لم يتم الاستلام</button>
+      <button class="btn small" onclick="decideAgentPayment(${jsAttr(p.id)},'confirmed')">✓ تم الاستلام</button>
+      <button class="btn danger small" onclick="decideAgentPayment(${jsAttr(p.id)},'rejected')">✕ لم يتم الاستلام</button>
     </span></div>`).join('');
   const history = pays.filter(p => p.status !== 'pending').slice(0, 10).map(p => `<div class="list-item"><span>${new Date(p.at).toLocaleString('ar-IQ')} — <b>${money(p.amount)}</b>${p.agentName ? ' — ' + esc(p.agentName) : ''}${p.status === 'rejected' && p.rejectReason ? ' — ' + esc(p.rejectReason) : ''}</span>
     <span style="font-size:11.5px; color:${PAY_STATUS_COLOR[p.status]};">${payStatusLabel(p)}</span></div>`).join('');

@@ -312,7 +312,7 @@ function renderAuditLog() {
     <div class="list-item" style="align-items:flex-start;">
       <span>${esc(entry.action)}${entry.details ? ' — ' + esc(entry.details) : ''}<br>
       <span style="color:var(--text-mute); font-size:11px;">${esc(entry.actor)} · ${new Date(entry.ts).toLocaleString('ar-IQ')}</span></span>
-      <button class="btn danger small" onclick="deleteAuditLogEntry('${entry.id}')">حذف</button>
+      <button class="btn danger small" onclick="deleteAuditLogEntry(${jsAttr(entry.id)})">حذف</button>
     </div>`).join('');
   const pager = totalPages > 1 ? `
     <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-top:12px;">

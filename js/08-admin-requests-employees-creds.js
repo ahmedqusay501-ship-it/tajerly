@@ -1,37 +1,20 @@
 // ---------- MERCHANT REQUESTS ----------
 // ---------- EMPLOYEE REQUESTS ----------
 
-async function submitRequest() {
-  const name = document.getElementById('req-name').value.trim();
-  const shop = document.getElementById('req-shop').value.trim();
-  const phone = document.getElementById('req-phone').value.trim();
-  const governorate = document.getElementById('req-governorate').value;
-  const area = document.getElementById('req-area').value.trim();
-  const category = document.getElementById('req-category').value;
-  const typeSelect = document.getElementById('req-type');
-  const type = (typeSelect && typeSelect.value === 'restaurant') ? 'restaurant' : 'market';
-  const description = document.getElementById('req-description').value.trim();
-  const expectedDailyOrdersRaw = document.getElementById('req-daily-orders').value.trim();
-  if (!name || !shop || !phone) { showToast('عبي كل الحقول'); return; }
-  if (!expectedDailyOrdersRaw) { showToast('لازم تكتب عدد الطلبات المتوقعة باليوم'); return; }
-
-  const referralCode = normalizeRefCode(document.getElementById('req-ref').value);
-
-  const submitBtn = document.querySelector('#join-screen .btn');
-  if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'جاري الإرسال…'; }
-
+// وثيقة تاجر جديد: تُستخدم عند إرسال الطلب وعند القبول. مفاتيحها لازم تطابق hasOnly بـ join_requests في firestore.rules.
+function newPendingMerchant(a, id) {
   const s = data.settings;
-  const newId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
-  data.merchants.push({
-    id: newId,
-    name, shop, phone, governorate, area,
-    category, // تصنيف المتجر — يُستخدم لفلترة صفحة "السوق العام" (كل المنتجات مع بعض)
+  return {
+    id,
+    // [أمان] هذي الحقول العشرة فقط تجي من مقدم الطلب؛ الباقي قيم المنصة.
+    name: a.name || '', shop: a.shop || '', phone: a.phone || '', governorate: a.governorate || '', area: a.area || '',
+    category: a.category || '', // تصنيف المتجر — يُستخدم لفلترة صفحة "السوق العام" (كل المنتجات مع بعض)
     // اختيار مقدّم الطلب نفسه (ماركت/مطعم) — الإدارة تراجعه وتقدر تغيّره وقت الموافقة
     // (شوف approve-type بنافذة القبول)؛ يقرر لاحقاً أي صفحة سوق عام يظهر بها هذا التاجر.
-    type,
-    description,
-    expectedDailyOrders: Number(expectedDailyOrdersRaw),
-    referralCode, // كود المروّج الذي جلب المحل (فارغ إن لم يوجد)
+    type: a.type || 'market',
+    description: a.description || '',
+    expectedDailyOrders: a.expectedDailyOrders ?? null,
+    referralCode: a.referralCode || '', // كود المروّج الذي جلب المحل (فارغ إن لم يوجد)
     status: 'pending',
     username: '', password: '',
     products: [],
@@ -56,7 +39,30 @@ async function submitRequest() {
     ownDeliveryDays: '',
     ownDeliveryGovernorates: [],
     ownDeliveryAreaPrices: {}
-  });
+  };
+}
+
+async function submitRequest() {
+  const name = document.getElementById('req-name').value.trim();
+  const shop = document.getElementById('req-shop').value.trim();
+  const phone = document.getElementById('req-phone').value.trim();
+  const governorate = document.getElementById('req-governorate').value;
+  const area = document.getElementById('req-area').value.trim();
+  const category = document.getElementById('req-category').value;
+  const typeSelect = document.getElementById('req-type');
+  const type = (typeSelect && typeSelect.value === 'restaurant') ? 'restaurant' : 'market';
+  const description = document.getElementById('req-description').value.trim();
+  const expectedDailyOrdersRaw = document.getElementById('req-daily-orders').value.trim();
+  if (!name || !shop || !phone) { showToast('عبي كل الحقول'); return; }
+  if (!expectedDailyOrdersRaw) { showToast('لازم تكتب عدد الطلبات المتوقعة باليوم'); return; }
+
+  const referralCode = normalizeRefCode(document.getElementById('req-ref').value);
+
+  const submitBtn = document.querySelector('#join-screen .btn');
+  if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'جاري الإرسال…'; }
+
+  const newId = genId();
+  data.merchants.push(newPendingMerchant({ name, shop, phone, governorate, area, category, type, description, expectedDailyOrders: Number(expectedDailyOrdersRaw), referralCode }, newId));
   { const _nm = data.merchants[data.merchants.length - 1]; _nm.linkSlug = shortSlugFor(_nm); }
 
   // IMPORTANT: the join-request document itself is written directly here (not through the
@@ -108,22 +114,23 @@ let approveFeeState = { feeSource: 'customer', feeType: 'fixed', feeAmount: 0, f
 function approveMerchant(id) {
   pendingApproveId = id;
   approveModalMode = 'approve';
-  const m = data.merchants.find(x => x.id === id);
+  const m = data.merchants.find(x => x.id === id && x.status === 'pending');
   document.getElementById('approve-username').value = '';
   document.getElementById('approve-password').value = '';
   document.getElementById('approve-type').value = (m && m.type === 'restaurant') ? 'restaurant' : 'market';
   document.getElementById('approve-credentials-fields').style.display = 'block';
   document.getElementById('approve-modal-title').textContent = 'قبول التاجر — بيانات الدخول ورسوم المنصة';
+  const d = data.settings;
   approveFeeState = {
-    feeSource: (m && m.feeSource) || data.settings.feeSource,
-    feeType: (m && m.feeType) || data.settings.feeType || 'fixed',
-    feeAmount: (m && m.feeAmount != null) ? m.feeAmount : (data.settings.feeAmount || 0),
-    feeCustomer: (m && m.feeCustomer != null) ? m.feeCustomer : (data.settings.feeCustomer || 0),
-    feeMerchant: (m && m.feeMerchant != null) ? m.feeMerchant : (data.settings.feeMerchant || 0),
-    itemDeduction: (m && m.itemDeduction != null) ? m.itemDeduction : (data.settings.itemDeduction || 0),
-    itemDeductionPercent: (m && m.itemDeductionPercent != null) ? m.itemDeductionPercent : (data.settings.itemDeductionPercent || 0),
-    feeExemptMaxPrice: (m && m.feeExemptMaxPrice) || 0,
-    deliverySpeeds: (m && Array.isArray(m.deliverySpeeds) && m.deliverySpeeds.length) ? m.deliverySpeeds.slice() : ['fast', 'slow']
+    feeSource: d.feeSource,
+    feeType: d.feeType || 'fixed',
+    feeAmount: d.feeAmount || 0,
+    feeCustomer: d.feeCustomer || 0,
+    feeMerchant: d.feeMerchant || 0,
+    itemDeduction: d.itemDeduction || 0,
+    itemDeductionPercent: d.itemDeductionPercent || 0,
+    feeExemptMaxPrice: 0,
+    deliverySpeeds: ['fast', 'slow']
   };
   renderApproveFeeFields();
   document.getElementById('approve-modal').classList.add('show');
@@ -222,7 +229,7 @@ function renderApproveFeeFields() {
 }
 
 async function confirmApprove() {
-  const m = data.merchants.find(x => x.id === pendingApproveId);
+  const m = data.merchants.find(x => x.id === pendingApproveId && (approveModalMode !== 'approve' || x.status === 'pending'));
   if (!m) return;
   if (approveModalMode === 'approve') {
     const username = document.getElementById('approve-username').value.trim();
@@ -251,6 +258,14 @@ async function confirmApprove() {
       }
       if (approveBtn) { approveBtn.disabled = false; approveBtn.textContent = 'تأكيد'; }
     }
+
+    // [أمان] نبني وثيقة التاجر من جديد بمعرّف نولّده إحنا: لا حقول مزروعة ولا رقم متجر يختاره صاحب الطلب.
+    const fresh = newPendingMerchant(m, genId());
+    const keep = { _docId: m._docId || String(m.id), authUid: m.authUid };
+    Object.keys(m).forEach(k => delete m[k]);
+    Object.assign(m, fresh, keep.authUid ? keep : { _docId: keep._docId });
+    ensureMerchantTheme(m);
+    m.linkSlug = shortSlugFor(m);
 
     m.username = username; m.password = await hashPasswordStrong(password); m.status = 'active';
     // الإدارة تقدر تراجع/تغيّر اختيار التاجر (ماركت/مطعم) هنا قبل الموافقة النهائية —
@@ -296,7 +311,8 @@ async function confirmApprove() {
 }
 
 async function rejectMerchant(id) {
-  const m = data.merchants.find(x => x.id === id);
+  const m = data.merchants.find(x => x.id === id && x.status === 'pending');
+  if (!m) return;
   const shopName = m ? m.shop : `#${id}`;
   // نحذف بمعرّف الوثيقة الحقيقي (_docId) — وإذا فشل الحذف من قاعدة البيانات نوقف ونبلّغ
   // بدل ما نخفي الطلب من الشاشة ويرجع بعد التحديث.
@@ -308,7 +324,7 @@ async function rejectMerchant(id) {
       return;
     }
   }
-  data.merchants = data.merchants.filter(x => x.id !== id);
+  data.merchants = data.merchants.filter(x => x !== m);
   saveData();
   logAudit('رفض طلب انضمام تاجر', shopName);
   showToast('تم رفض الطلب');
