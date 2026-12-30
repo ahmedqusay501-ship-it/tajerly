@@ -115,7 +115,13 @@ async function serveImage(url) {
     src = r.ok ? (await r.json()).fields?.data?.stringValue : null;
     if (!src) return new Response('no image', { status: 404 });
   }
-  if (/^https:\/\//.test(src)) return Response.redirect(src, 302);
+  if (/^https:\/\//.test(src)) {
+    // [أمان] بدون redirect (يصير تحويل من دومين الموقع لأي مكان). نمرر صور فقط — SVG ممنوع لأنه يشغّل كود.
+    const r = await fetch(src);
+    const type = (r.headers.get('content-type') || '').split(';')[0].trim();
+    if (!r.ok || !/^image\/(png|jpe?g|webp|gif)$/.test(type)) return new Response('unsupported image', { status: 404 });
+    return new Response(r.body, { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=86400' } });
+  }
   const hit = IMG_DATA_RE.exec(src);
   if (!hit) return new Response('unsupported image', { status: 404 });
   const bin = atob(hit[2].replace(/\s+/g, ''));

@@ -882,7 +882,8 @@ function orderTrackBadgeClass(o) {
   if (o.deliveryStatus === 'received_by_shipping') return 'pending';
   if (o.deliveryStatus === 'with_shipping') return 'pending';
   if (o.cancelStage === 'merchant_approved' || o.cancelStage === 'customer_requested') return 'pending';
-  return o.status;
+  // [أمان] status يجي من وثيقة تتبع يكتبها أي زائر — قيم معروفة فقط داخل class.
+  return ['pending', 'accepted', 'rejected', 'removed'].includes(o.status) ? o.status : 'pending';
 }
 
 // `silent` is true for the 5-second background re-check (see pollForUpdates) so it never
