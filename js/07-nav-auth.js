@@ -519,7 +519,8 @@ function platformLogout() {
   resetAdminAlertTracking(); // next admin login re-seeds fresh instead of reusing a stale session's "seen" state
   resetAgentAlertTracking(); // same idea for a delivery agent's own "new assignment" alarm
   clearSession();
-  if (window.authApi) window.authApi.signOutMain().catch(() => {});
+  const signedOut = window.authApi ? window.authApi.signOutMain().catch(() => {}) : Promise.resolve();
+  signedOut.then(dropPushToken);
   showLoginScreen();
 }
 

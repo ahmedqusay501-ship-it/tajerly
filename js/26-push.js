@@ -101,6 +101,21 @@ async function syncPushTokenIfGranted() {
   } catch (e) { /* صامت — يعيد المحاولة بالدورة الجاية */ }
 }
 
+// عند تسجيل الخروج نبطل توكن هذا الجهاز، حتى ما توصل إشعارات الحساب السابق لمن يستعمله بعده.
+// الحساب الجاي يسجّل توكن جديد تلقائياً (syncPushTokenIfGranted).
+async function dropPushToken() {
+  try {
+    if (!pushSupported() || Notification.permission !== 'granted') return;
+    await getPushToken(); // يربط الـ messaging بالـ service worker مالتنا قبل الحذف
+    const { getMessaging, deleteToken } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js');
+    await deleteToken(getMessaging());
+  } catch (e) {
+    console.error('Push token removal failed:', e);
+  } finally {
+    _pushSyncedUid = null;
+  }
+}
+
 refreshPushCard();
 syncPushTokenIfGranted();
 setInterval(() => { refreshPushCard(); syncPushTokenIfGranted(); }, 5000);
