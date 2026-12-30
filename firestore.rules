@@ -144,6 +144,11 @@ service cloud.firestore {
       return isMerchantSelf(merchantUid) || isMerchantEmployee(merchantUid, perm);
     }
 
+    // [أمان] المتجر المعطّل ما يكتب شي، حتى لو استدعى الـ SDK مباشرة.
+    function merchantActive(merchantUid) {
+      return get(/databases/$(database)/documents/merchants/$(merchantUid)).data.get('status', 'active') != 'disabled';
+    }
+
     // حقل مقفول على التاجر (ما يقدر يغيّره): القيمة الجديدة لازم تساوي القديمة. لو الحقل
     // غير موجود بالوثيقة (تاجر قديم) نعامله بقيمته الافتراضية نفسها اللي يحطها الكود
     // (ensureMerchantTheme) — هيچ أول حفظ يضيف الحقل بقيمته الافتراضية يعدّي، وأي تغيير
@@ -252,7 +257,20 @@ service cloud.firestore {
       // [أمان] كانت مقروءة للجميع — وهي تكشف أسماء التجار والمندوبين وإجراءات الإدارة الحساسة
       // لأي زائر. صارت مقروءة فقط للأدمن وموظفي الإدارة (شاشة السجل داخل لوحة الإدارة أصلاً).
       allow read: if isAdmin() || isAnyAdminEmployee();
-      allow write: if isAdmin() || isAdminEmployee('requests') || isDeliveryAgent() || isAgentEmployeeWithAny(['orders']);
+      allow write: if isAdmin() || isAdminEmployee('requests');
+    }
+
+    // [أمان] إجراءات المندوب وموظفيه: إضافة فقط، ما يقدر يمسح أو يعدّل.
+    match /audit_events/{id} {
+      allow read: if isAdmin() || isAnyAdminEmployee();
+      allow create: if (isDeliveryAgent() || isAgentEmployeeWithAny(['orders'])) &&
+        request.resource.data.keys().hasOnly(['id', 'ts', 'actor', 'action', 'details']) &&
+        request.resource.data.id == id && id.matches('^[0-9]+-[a-z0-9]*$') &&
+        request.resource.data.ts is string && request.resource.data.ts.size() <= 30 &&
+        request.resource.data.actor is string && request.resource.data.actor.size() <= 150 &&
+        request.resource.data.action is string && request.resource.data.action.size() <= 150 &&
+        request.resource.data.details is string && request.resource.data.details.size() <= 1000;
+      allow delete: if isAdmin();
     }
 
     // ---------------------------------------------------------------------------------
@@ -270,6 +288,7 @@ service cloud.firestore {
           isMerchantOrItsEmployee(merchantUid, 'products') ||
           isMerchantOrItsEmployee(merchantUid, 'appearance')
         ) &&
+        resource.data.get('status', 'active') != 'disabled' &&
         // التاجر/موظفه ما يقدر يغيّر حالته، هويته، ولا نسب العمولة المفروضة عليه من الإدارة
         // [أمان] رابط المتجر والدومين قرار المنصة: تغييرها يخطف الصفحة الرئيسية أو رابط متجر ثاني.
         merchantFieldUnchanged('customDomain', '') &&
@@ -367,7 +386,7 @@ service cloud.firestore {
         isMerchantOrItsEmployee(merchantUid, 'products') ||
         isMerchantOrItsEmployee(merchantUid, 'earnings');
 
-      allow write: if isMerchantOrItsEmployee(merchantUid, 'products') &&
+      allow write: if isMerchantOrItsEmployee(merchantUid, 'products') && merchantActive(merchantUid) &&
         request.resource.data.keys().hasOnly(['costs']) &&
         request.resource.data.costs is map &&
         request.resource.data.costs.size() <= 1000;
@@ -496,7 +515,8 @@ service cloud.firestore {
       allow update: if isAdmin() ||
         (
           (isOwningMerchantOfEmployee() || isOwningAgentOfEmployee()) &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['permissions']) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['permissions', 'password']) &&
+          request.resource.data.get('password', '') in [resource.data.get('password', ''), ''] &&
           request.resource.data.authUid == resource.data.authUid &&
           request.resource.data.status == resource.data.status
         );
@@ -656,6 +676,7 @@ service cloud.firestore {
            isMerchantEmployee(resource.data.merchantAuthUid, 'orders')) &&
           exists(/databases/$(database)/documents/merchants/$(resource.data.merchantAuthUid)) &&
           get(/databases/$(database)/documents/merchants/$(resource.data.merchantAuthUid)).data.get('ownDelivery', false) == true &&
+          merchantActive(resource.data.merchantAuthUid) &&
           request.resource.data.merchantAuthUid == resource.data.merchantAuthUid &&
           resource.data.status == 'accepted' &&
           resource.data.get('cancelled', false) != true &&
@@ -675,6 +696,9 @@ service cloud.firestore {
           // التاجر/موظفه يقدر يغيّر حالة الطلب والشحن فقط — مو السعر ولا بيانات
           // الزبون ولا صاحب الطلب (يمنع تلاعب أو "سرقة" طلب تاجر ثاني).
           request.resource.data.merchantAuthUid == resource.data.merchantAuthUid &&
+          merchantActive(resource.data.merchantAuthUid) &&
+          // [أمان] الإلغاء يمر على الإدارة (cancelStage)، التاجر ما يلغي بنفسه حتى ما تضيع العمولة.
+          request.resource.data.get('cancelled', false) == resource.data.get('cancelled', false) &&
           // [أمان] المعرّفات ثابتة: تغييرها ينقل الطلب لمتجر ثاني أو يزرع كود داخل onclick.
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'merchantId', 'orderGroupId', 'productId']) &&
           // [أمان] الرصيد يُحتسب عند التسليم (deliveryStatus == 'delivered') — فالتاجر لا يملك أن يضع
@@ -845,7 +869,7 @@ service cloud.firestore {
       // نفسه) فتتزاد مصفوفة الطلبات بعنصر جديد. الحالة الثانية (الزبون غير المسجل)
       // الفرع الثالث (زبون غير مسجل) صار يتحقق إن العناصر القديمة ما تغيّرت وإن المضاف فاتورة واحدة فقط.
       allow update: if isAdmin() || isAdminEmployee('orders') || isAdminEmployee('accounting') || isAdminEmployee('shipping') ||
-        isMerchantOrItsEmployee(resource.data.merchantAuthUid, 'orders') ||
+        (isMerchantOrItsEmployee(resource.data.merchantAuthUid, 'orders') && merchantActive(resource.data.merchantAuthUid)) ||
         (
           trackingKey == (request.resource.data.merchantAuthUid + '_' + request.resource.data.phone) &&
           request.resource.data.merchantAuthUid == resource.data.merchantAuthUid &&
@@ -897,7 +921,7 @@ service cloud.firestore {
       // النسخة تتزامن تلقائياً أول ما يلمس الطلب أدمن أو تاجر (قبول/رفض/شحن) — تأخير
       // بسيط مقبول، أفضل من ثغرة حقيقية.
       allow update: if isAdmin() || isAdminEmployee('orders') || isAdminEmployee('accounting') || isAdminEmployee('shipping') ||
-        isMerchantOrItsEmployee(resource.data.merchantAuthUid, 'orders');
+        (isMerchantOrItsEmployee(resource.data.merchantAuthUid, 'orders') && merchantActive(resource.data.merchantAuthUid));
 
       allow delete: if isAdmin();
     }
@@ -983,7 +1007,8 @@ service cloud.firestore {
       function ceCanRequest(d) {
         return d.merchantAuthUid is string
           && key == d.merchantAuthUid + '_' + string(d.productId)
-          && isMerchantOrItsEmployee(d.merchantAuthUid, 'products');
+          && isMerchantOrItsEmployee(d.merchantAuthUid, 'products')
+          && merchantActive(d.merchantAuthUid);
       }
       allow read: if true;
 
@@ -1005,6 +1030,7 @@ service cloud.firestore {
           && request.resource.data.respondedAt == null
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'createdAt', 'respondedAt'])
           && isMerchantOrItsEmployee(resource.data.merchantAuthUid, 'products')
+          && merchantActive(resource.data.merchantAuthUid)
         );
 
       allow delete: if isAdmin() || isAdminEmployee('requests');

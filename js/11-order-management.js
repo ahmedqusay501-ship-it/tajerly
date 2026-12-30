@@ -17,6 +17,14 @@ function confirmCancelOrderGroup() {
   const items = data.orders.filter(o => (o.orderGroupId || o.id) === groupId && !o.cancelled);
   if (items.length === 0) { closeCancelReasonModal(); return; }
   const now = new Date().toISOString();
+  if (role === 'merchant') { // الإلغاء بعد القبول يحتاج موافقة الإدارة
+    items.forEach(o => { o.cancelStage = 'merchant_approved'; o.merchantCancelNote = reason; o.merchantCancelAt = now; });
+    saveData();
+    closeCancelReasonModal();
+    showToast('تم إرسال الإلغاء للإدارة للموافقة النهائية');
+    renderAll();
+    return;
+  }
   items.forEach(o => {
     reverseOrderEffectsOnCancel(o); // restore stock, and refund the merchant's balance if this had already been accepted
     o.cancelled = true;

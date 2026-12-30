@@ -402,7 +402,7 @@ function renderCancelRequestsAdmin() {
     const m = data.merchants.find(x => x.id === first.merchantId);
     const itemsHtml = items.map(o => `<div class="invoice-line"><span>${esc(o.productName)}${o.size ? ' — مقاس ' + esc(o.size) : ''}${o.color ? ' — ' + esc(o.color) : ''} — ${fmtNum(o.price)} د</span></div>`).join('');
     const stageBadge = first.cancelStage === 'merchant_approved'
-      ? '<span class="badge pending">تمت المراجعة والموافقة من قبل التاجر — بانتظار موافقة الإدارة</span>'
+      ? `<span class="badge pending">${first.cancelRequestedAt ? 'تمت المراجعة والموافقة من قبل التاجر' : 'التاجر طلب الإلغاء'} — بانتظار موافقة الإدارة</span>`
       : '<span class="badge pending">الزبون طلب الإلغاء — بانتظار تأكيد التاجر</span>';
     return `
     <div class="list-item" style="align-items:flex-start; flex-direction:column; gap:8px;">
@@ -437,9 +437,10 @@ function finalizeCustomerCancel(groupId) {
     items.forEach(o => {
       reverseOrderEffectsOnCancel(o); // restore stock, and refund the merchant's balance if this had already been accepted
       o.cancelled = true;
-      o.cancelReason = o.cancelRequestReason || '—';
-      o.cancelBy = 'customer';
-      o.cancelByName = 'الزبون';
+      const byCustomer = !!o.cancelRequestedAt;
+      o.cancelReason = (byCustomer ? o.cancelRequestReason : o.merchantCancelNote) || '—';
+      o.cancelBy = byCustomer ? 'customer' : 'merchant';
+      o.cancelByName = byCustomer ? 'الزبون' : 'المحل';
       o.cancelAt = now;
       o.cancelStage = 'none';
     });

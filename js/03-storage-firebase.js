@@ -196,6 +196,8 @@ async function initStorage() {
         await batch.commit();
       },
       async saveDoc(collectionName, uid, payload) {
+        // [أمان] حساب عنده Firebase Auth ما يحتاج هاش بالوثيقة (التاجر/المندوب يقراها).
+        if (collectionName === 'employees' && payload.authUid) payload = { ...payload, password: '' };
         // merge:true so a partial payload (e.g. a guest customer patching just their
         // cancellation-request fields on an order they don't have full read access to)
         // only touches the fields it actually sends, instead of silently wiping out every
@@ -1030,6 +1032,14 @@ async function fetchRemoteData() {
   } catch (e) {
     if (e && e.message !== 'key not found' && e.code !== 'permission-denied' && !/permission/i.test(e.message || '')) console.error('Storage error while loading audit log:', e); // permission-denied is expected for visitors (audit log is admin-only)
   }
+    // إجراءات المندوبين بمجموعة منفصلة (إضافة فقط) — تندمج مع السجل. للإدارة فقط (غيرها يترفض بصمت).
+    // shortcut: المجموعة تكبر بلا حد، ضيف استعلام limit إذا صارت بالآلاف.
+    if (window.authApi && window.authApi.currentUid()) {
+      try {
+        const events = (await window.authApi.listCollection('audit_events')).map(({ _uid, ...e }) => e);
+        data.auditLog = mergeAuditLog(data.auditLog, events);
+      } catch (e) { /* permission-denied لغير الإدارة */ }
+    }
 
   if (window.authApi) {
     // 'orders' needs special handling before the batch below fires. An UNFILTERED

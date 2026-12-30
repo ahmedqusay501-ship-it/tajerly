@@ -239,6 +239,10 @@ function currentActorLabel() {
   }
   return 'غير معروف';
 }
+function mergeAuditLog(log, events) {
+  const byId = new Map([...(log || []), ...events].map(e => [e.id, e]));
+  return [...byId.values()].sort((a, b) => String(b.ts).localeCompare(String(a.ts))).slice(0, AUDIT_LOG_MAX_ENTRIES);
+}
 async function logAudit(action, details) {
   const entry = {
     id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
@@ -251,7 +255,8 @@ async function logAudit(action, details) {
   if (data.auditLog.length > AUDIT_LOG_MAX_ENTRIES) data.auditLog.length = AUDIT_LOG_MAX_ENTRIES;
   if (document.getElementById('audit-log-list')) { auditLogPage = 1; renderAuditLog(); }
   try {
-    await window.storage.set('audit-log', JSON.stringify(data.auditLog), true);
+    if (window.authApi && isAgentSideViewer()) await window.authApi.saveDoc('audit_events', entry.id, entry);
+    else await window.storage.set('audit-log', JSON.stringify(data.auditLog), true);
   } catch (e) {
     // Best-effort, same pattern as saveAdminCredentials()/saveData() — an admin-team
     // employee's session (or a stale one) getting permission-denied here must never block
@@ -271,6 +276,7 @@ function deleteAuditLogEntry(id) {
   if (!entry) return;
   openConfirmModal('حذف إجراء من السجل', `متأكد راح تحذف هذا الإجراء نهائياً؟ — "${entry.action}${entry.details ? ' — ' + entry.details : ''}"`, async () => {
     data.auditLog = (data.auditLog || []).filter(e => e.id !== id);
+    if (window.authApi) await window.authApi.deleteDoc('audit_events', id).catch(() => {});
     try { await window.storage.set('audit-log', JSON.stringify(data.auditLog), true); } catch (e2) {
       if (!(e2 && (e2.code === 'permission-denied' || /permission/i.test(e2.message || '')))) console.error('Failed to persist audit log deletion:', e2);
     }
@@ -286,6 +292,7 @@ function clearAuditLog() {
   const count = (data.auditLog || []).length;
   if (count === 0) { showToast('السجل فاضي أصلاً'); return; }
   openConfirmModal('مسح السجل بالكامل', `متأكد راح تمسح كل السجل نهائياً؟ (${count} إجراء) — هذا الإجراء لا يمكن التراجع عنه.`, async () => {
+    if (window.authApi) await Promise.all(data.auditLog.map(e => window.authApi.deleteDoc('audit_events', e.id).catch(() => {})));
     data.auditLog = [];
     try { await window.storage.set('audit-log', JSON.stringify(data.auditLog), true); } catch (e) {
       if (!(e && (e.code === 'permission-denied' || /permission/i.test(e.message || '')))) console.error('Failed to persist audit log clear:', e);

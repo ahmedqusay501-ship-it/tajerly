@@ -372,6 +372,11 @@ async function _platformLoginCore() {
       const adminUid = window.authApi && window.authApi.currentUid && window.authApi.currentUid();
       if (adminUid && await window.authApi.isRegisteredAdmin(adminUid)) {
         await scrubAdminCredentialHash(); // identity is now proven by Firebase → drop the hash for good
+        // [أمان] تنظيف الهاشات القديمة المخزونة بوثائق الموظفين (saveDoc يفرّغها).
+        for (const e of data.employees.filter(x => x.authUid && x.password)) {
+          e.password = '';
+          await window.authApi.saveDoc('employees', e.authUid, e).catch(() => {});
+        }
       } else if (adminLegacyHash) {
         const prevHash = data.settings.adminPassword; // admin not registered yet: at least make the hash salted/slow
         data.settings.adminPassword = await hashPasswordStrong(password);
