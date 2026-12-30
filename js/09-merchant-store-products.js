@@ -756,6 +756,7 @@ async function refreshMerchantProductLists(m) {
     if (Array.isArray(fresh.products)) m.products = fresh.products;
     if (Array.isArray(fresh.categories)) m.categories = fresh.categories;
     if (Array.isArray(fresh.coupons)) m.coupons = fresh.coupons;
+    sanitizeRecord(m);
   } catch (e) { /* offline or denied — fall back to whatever's already in memory */ }
   await refreshCommissionRequests(m);
 }
@@ -768,7 +769,7 @@ async function refreshCommissionRequests(m) {
     const all = await window.authApi.listCollection('commission_exemptions');
     m.commissionRequests = all
       .filter(e => e.merchantAuthUid === m.authUid)
-      .map(e => { const { _uid, merchantAuthUid, merchantId, ...req } = e; return req; });
+      .map(e => { const { _uid, merchantAuthUid, merchantId, ...req } = e; return sanitizeRecord(req); });
   } catch (e) { /* offline — keep what we have */ }
 }
 function findCommissionRequest(m, productId) {

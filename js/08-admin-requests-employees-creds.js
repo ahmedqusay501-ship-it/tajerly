@@ -672,7 +672,7 @@ function closeApproveEmployeeModal() {
   document.getElementById('employee-approve-modal').classList.remove('show');
 }
 async function confirmApproveEmployee() {
-  const e = data.employees.find(x => x.id === pendingApproveEmployeeId);
+  const e = data.employees.find(x => x.id === pendingApproveEmployeeId && x.status === 'pending');
   if (!e) return;
   const username = document.getElementById('approve-emp-username').value.trim();
   const password = document.getElementById('approve-emp-password').value.trim();
@@ -728,9 +728,10 @@ async function confirmApproveEmployee() {
 }
 
 function rejectEmployee(id) {
-  const emp = data.employees.find(x => x.id === id);
-  const empName = emp ? emp.name : `#${id}`;
-  data.employees = data.employees.filter(x => x.id !== id);
+  const emp = data.employees.find(x => x.id === id && x.status === 'pending');
+  if (!emp) return;
+  const empName = emp.name;
+  data.employees = data.employees.filter(x => x !== emp);
   if (window.authApi) window.authApi.deleteDoc('employee_requests', String(id)).catch(() => {});
   saveData();
   logAudit('رفض طلب انضمام موظف', empName);

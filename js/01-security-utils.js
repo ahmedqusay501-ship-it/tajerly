@@ -37,6 +37,23 @@ function safeUrl(value) {
 function jsAttr(value) {
   return esc(JSON.stringify(String(value === null || value === undefined ? '' : value)));
 }
+// بيانات يكتبها تاجر/مندوب وتنعرض عند غيره: المعرّفات حروف وأرقام فقط، والأسعار والكميات أرقام،
+// وروابط الصور بدون رموز تكسر الوسم. ينظّف الكائن بمكانه.
+function sanitizeRecord(o) {
+  if (!o || typeof o !== 'object') return o;
+  Object.keys(o).forEach(k => {
+    const v = o[k];
+    if (v === null || v === undefined) return;
+    if (k === 'id' || k === 'productId' || k === 'categoryId') { if (!/^[\w-]*$/.test(v)) o[k] = 0; }
+    else if (['price', 'oldPrice', 'stock', 'maxUses', 'usedCount'].includes(k)) { if (typeof v !== 'number' && !/^\d*\.?\d*$/.test(v)) o[k] = null; }
+    else if ((k === 'image' || k === 'images') && typeof v === 'string') { if (/[<>"]/.test(v)) o[k] = ''; }
+    else if (k === 'images' && Array.isArray(v)) o[k] = v.filter(s => typeof s === 'string' && !/[<>"]/.test(s));
+    else if (k === 'permissions') o[k] = Array.isArray(v) ? v.filter(p => /^[\w-]+$/.test(p)) : [];
+    else if (k === 'coupons' && Array.isArray(v)) v.forEach(c => { if (c) { c.value = Number(c.value) || 0; sanitizeRecord(c); } });
+    else sanitizeRecord(v);
+  });
+  return o;
+}
 // Use for any user-supplied value placed inside an <img src="..."> attribute. Only real image
 // data URLs and http(s)/relative/blob URLs pass; anything else (including quotes that try to
 // close the attribute and inject onerror=) becomes an empty string. Already HTML-escaped.

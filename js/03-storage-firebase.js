@@ -834,6 +834,7 @@ async function migratePlainTextPasswords() {
 // Backfills any fields older/incoming employee records might be missing so the rest of the
 // app never has to null-check them.
 function ensureEmployeeDefaults(e) {
+  sanitizeRecord(e);
   if (!Array.isArray(e.permissions)) e.permissions = [];
   if (!e.status) e.status = 'pending';
   if (!e.ownerType) e.ownerType = 'merchant';

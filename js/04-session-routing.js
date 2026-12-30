@@ -196,6 +196,7 @@ function openPublicStore(slug) {
 
 // Backfill theme/shipping fields for merchants created before these features existed
 function ensureMerchantTheme(m) {
+  sanitizeRecord(m);
   shortSlugFor(m); // backfill short store code for merchants created before short links
   if (!m.theme) m.theme = { primaryColor: '#C77B4A', logo: null, banner: null };
   if (typeof safeColor === 'function') m.theme.primaryColor = safeColor(m.theme.primaryColor); // blocks CSS/attribute injection via a crafted color value

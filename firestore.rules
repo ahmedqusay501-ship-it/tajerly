@@ -511,7 +511,21 @@ service cloud.firestore {
          resource.data.merchantId ==
            get(/databases/$(database)/documents/merchants/$(request.auth.uid)).data.id) ||
         (isDeliveryAgent() && resource.data.ownerType == 'agent_employee' && resource.data.agentId == employeeDoc().id);
-      allow create: if signedIn() &&
+      // [أمان] حقول نموذج الطلب فقط وبأنواعها: id والصلاحيات تنعرض بلوحة الأدمن.
+      function empRequestShapeOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['id', 'name', 'phone', 'permissions', 'ownerType', 'merchantId', 'agentId',
+                                 'username', 'password', 'status', 'authUid'])
+          && d.id is number
+          && d.name is string && d.name.size() <= 120
+          && d.phone is string && d.phone.size() <= 30
+          && d.username == '' && d.password == ''
+          && d.permissions is list
+          && d.permissions.hasOnly(d.ownerType == 'merchant'
+               ? ['store', 'orders', 'products', 'appearance', 'earnings', 'charts']
+               : ['orders', 'history', 'accounts']);
+      }
+      allow create: if signedIn() && empRequestShapeOk() &&
         (
           (
             request.resource.data.ownerType == 'merchant' &&
@@ -966,6 +980,7 @@ service cloud.firestore {
 
       allow create: if request.resource.data.keys().hasOnly(['id', 'merchantAuthUid', 'merchantId', 'productId', 'productName', 'status', 'createdAt', 'respondedAt'])
           && request.resource.data.productId is number
+          && request.resource.data.id is number
           && request.resource.data.status == 'pending'
           && request.resource.data.respondedAt == null
           && request.resource.data.get('productName', '') is string
