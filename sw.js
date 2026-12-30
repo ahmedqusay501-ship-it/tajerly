@@ -65,7 +65,7 @@ self.addEventListener('push', (e) => {
   const d = p.data || {};
   const title = n.title || d.title || 'تاجرلي';
   const body = n.body || d.body || 'عندك طلب جديد';
-  e.waitUntil(self.registration.showNotification(title, {
+  const show = () => self.registration.showNotification(title, {
     body,
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
@@ -74,5 +74,12 @@ self.addEventListener('push', (e) => {
     tag: d.tag || 'tajerly-order',
     renotify: true,
     data: { url: d.url || '/' }
-  }));
+  });
+  // صوت مخصص ما مدعوم بإشعارات الويب، فنعيد التنبيه (renotify) حتى يرن حوالي 3 ثواني
+  e.waitUntil((async () => {
+    for (let i = 0; i < 3; i++) {
+      if (i) await new Promise((r) => setTimeout(r, 1500));
+      await show();
+    }
+  })());
 });
