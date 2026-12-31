@@ -1150,13 +1150,12 @@ async function submitDeliveryCode(groupId) {
   if (btn) { btn.disabled = true; btn.textContent = 'جاري التأكيد…'; }
   let okCount = 0;
   if (window.authApi) {
-    const patch = { deliveryStatus: 'delivered', deliveryCodeEntered: code, deliveredVia: 'customer_code' };
-    const res = await Promise.allSettled(items.map(it => window.authApi.saveDoc('orders', String(it.id), patch)));
-    okCount = res.filter(r => r.status === 'fulfilled').length;
-    if (okCount > 0) {
-      // Public "confirmed" flag so the tracking page shows delivered even before the shared copy syncs.
-      try { await window.authApi.saveDoc('delivery_confirm', String(groupId), { confirmed: true, confirmedAt: new Date().toISOString(), confirmCode: code }); }
-      catch (e) { console.error('delivery_confirm update failed', e); }
+    const r = await window.authApi.customerAction({ action: 'confirm', groupId, ids: items.map(it => it.id), code }).catch(() => ({ status: 0, done: [] }));
+    okCount = r.done.length;
+    if (r.status !== 200 && r.status !== 403) {
+      if (btn) { btn.disabled = false; btn.textContent = 'تأكيد الاستلام'; }
+      setErr(r.status === 429 ? 'محاولات كثيرة — تواصل ويا المتجر' : 'تعذّر التأكيد حالياً — حاول بعد شوية');
+      return;
     }
   } else {
     const real = data.orders.filter(o => (o.orderGroupId || o.id) === groupId && !o.cancelled);
@@ -1236,8 +1235,11 @@ async function submitCustomerCancelRequest() {
     // lets an unauthenticated caller update just these cancel-request fields on an
     // 'orders' doc (e.g. validated against the phone number), the same way it already
     // has a narrow rule for order_tracking's append-only update.
-    const results = await Promise.allSettled(items.map(it => window.authApi.saveDoc('orders', String(it.id), patch)));
-    ok = results.every(r => r.status === 'fulfilled');
+    const byPhone = orderTrackMode === 'phone';
+    const r = await window.authApi.customerAction({ action: 'cancel', groupId, ids: items.map(it => it.id), reason,
+      phone: byPhone ? document.getElementById('order-track-phone').value : '',
+      name: byPhone ? '' : document.getElementById('order-track-name').value }).catch(() => ({ status: 0 }));
+    ok = r.status === 200;
   } else {
     // Local-fallback mode: data.orders IS the real (only) copy in this browser, same as
     // every other action in the file — mutate it directly.

@@ -2079,7 +2079,7 @@
     <div class="modal-title">إلغاء الطلب</div>
     <div class="subtitle" style="margin-bottom:8px;">راح يتواصل معك المحل لتأكيد الإلغاء قبل ما ينهائي — اكتب سبب رغبتك بالإلغاء</div>
     <label>سبب الإلغاء</label>
-    <textarea id="customer-cancel-reason-input" rows="3" style="width:100%; padding:8px; font-family:inherit;" placeholder="مثلاً: غيّرت رأيي، طلبت بالغلط، لقيت سعر أحسن…"></textarea>
+    <textarea id="customer-cancel-reason-input" maxlength="500" rows="3" style="width:100%; padding:8px; font-family:inherit;" placeholder="مثلاً: غيّرت رأيي، طلبت بالغلط، لقيت سعر أحسن…"></textarea>
     <div class="modal-actions">
       <button class="btn secondary small" onclick="closeCustomerCancelModal()">تراجع</button>
       <button class="btn danger small" id="customer-cancel-submit-btn" onclick="submitCustomerCancelRequest()">تأكيد الإلغاء</button>

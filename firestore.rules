@@ -56,7 +56,7 @@ service cloud.firestore {
     // فيها من الكود إطلاقاً (allow write: if false تحت) — تنضاف يدوياً فقط.
     // التحقق بخطوتين للأدمن (انظر ADMIN-2FA-SETUP.md). يبقى false لحد ما تفعّل TOTP
     // من الإعدادات وتجرّب الدخول بنجاح — بعدها غيّره إلى true وانشر القواعد. لو فعّلته قبلها راح ينقفل الأدمن.
-    function mfaEnforced() { return false; }
+    function mfaEnforced() { return true; }
     // Firebase Auth يضيف sign_in_second_factor للتوكن بعد رمز TOTP صحيح.
     function adminMfaOk() {
       return request.auth.token.firebase.get('sign_in_second_factor', '') == 'totp';
@@ -730,49 +730,6 @@ service cloud.firestore {
           request.resource.data.customerName    == resource.data.customerName &&
           request.resource.data.customerPhone   == resource.data.customerPhone &&
           request.resource.data.customerAddress == resource.data.customerAddress
-        ) ||
-        (
-          // [كود التسليم] زبون غير مسجل (صفحة "تتبع طلبي") يؤكد استلام طلبه بكود المستلم اللي
-          // يعطيه له مندوب التوصيل. الكود نفسه سرّي (delivery_codes/{groupId} — ما يقرأه إلا الأدمن
-          // والمندوب المخصص)، والقاعدة تقارن اللي كتبه الزبون مع المخزّن بدون ما تكشفه لأحد:
-          //   • فقط received_by_shipping -> delivered، وفقط لطلب مقبول غير ملغي مربوط بمندوب منصة.
-          //   • فقط هذي الحقول الثلاثة تتغيّر (السعر وبيانات الزبون ثابتة).
-          //   • الطلب بمحل توصيله خاص (بدون مندوب) ما ينطبق عليه — يبقى يدوي.
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deliveryStatus', 'deliveryCodeEntered', 'deliveredVia']) &&
-          resource.data.deliveryStatus == 'received_by_shipping' &&
-          request.resource.data.deliveryStatus == 'delivered' &&
-          request.resource.data.deliveredVia == 'customer_code' &&
-          resource.data.status == 'accepted' &&
-          resource.data.get('cancelled', false) != true &&
-          resource.data.get('deliveryAgentId', null) != null &&
-          request.resource.data.deliveryCodeEntered is string &&
-          exists(/databases/$(database)/documents/delivery_codes/$(orderGroupKey(resource.data))) &&
-          get(/databases/$(database)/documents/delivery_codes/$(orderGroupKey(resource.data))).data.code == request.resource.data.deliveryCodeEntered
-        ) ||
-        (
-          // زبون غير مسجل دخول (صفحة "تتبع طلبي" العامة) يطلب إلغاء طلبه هو. نفس مبدأ
-          // الثقة الممنوح أصلاً لإنشاء orders من متصفح غير موثوق — ما فيه طريقة تحقق
-          // "ملكية" حقيقية للطلب إلا معرفة رقمه (متل رقم تتبع شحنة عادي)، فهذا الفرع
-          // يقيّد الكتابة بأضيق شكل ممكن بدل ما يمنعها كلياً:
-          //   • بس هذي الحقول الثلاثة (ما يلمس السعر ولا بيانات الزبون ولا أي شي ثاني).
-          //   • بس نقلة 'none' -> 'customer_requested' (ما يقدر يفبرك موافقة تاجر/أدمن
-          //     ولا يلغي طلب إلغاء موجود أصلاً أو يعيده لـ 'none').
-          //   • الطلب نفسه لازم يكون قابل للإلغاء فعلاً وقت الكتابة (نفس شروط
-          //     customerCancelEligibility بالكود — تكرار هنا لأن الواجهة قابلة للتجاوز).
-          // ⚠️ هذا يطابق فقط أول حلقة بمنطق customerCancelEligibility؛ لو تغيّر منطق
-          // الأهلية بالكود مستقبلاً (شروط إضافية)، لازم يتحدّث هذا الفرع بنفس الوقت.
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancelStage', 'cancelRequestReason', 'cancelRequestedAt']) &&
-          (!('cancelStage' in resource.data) || resource.data.cancelStage == 'none') &&
-          request.resource.data.cancelStage == 'customer_requested' &&
-          request.resource.data.cancelRequestReason is string &&
-          request.resource.data.cancelRequestReason.size() > 0 &&
-          request.resource.data.cancelRequestedAt is string &&
-          resource.data.cancelled != true &&
-          resource.data.status != 'rejected' &&
-          resource.data.status != 'removed' &&
-          resource.data.deliveryStatus != 'with_shipping' &&
-          resource.data.deliveryStatus != 'received_by_shipping' &&
-          resource.data.deliveryStatus != 'delivered'
         );
 
       allow delete: if isAdmin() || isAdminEmployee('orders') || isAdminEmployee('accounting');
@@ -834,14 +791,7 @@ service cloud.firestore {
         (isAdmin() || isAdminEmployee('shipping') || isAdminEmployee('orders') ||
           (isDeliveryAgent() && request.resource.data.agentId == employeeDoc().id) ||
           (isAgentEmployeeWithAny(['orders']) && request.resource.data.agentId == employeeDoc().agentId));
-      allow update: if isAdmin() || isAdminEmployee('shipping') || isAdminEmployee('orders') ||
-        (
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmed', 'confirmedAt', 'confirmCode']) &&
-          request.resource.data.confirmed == true &&
-          resource.data.get('confirmed', false) != true &&
-          exists(/databases/$(database)/documents/delivery_codes/$(groupId)) &&
-          get(/databases/$(database)/documents/delivery_codes/$(groupId)).data.code == request.resource.data.confirmCode
-        );
+      allow update: if isAdmin() || isAdminEmployee('shipping') || isAdminEmployee('orders');
       allow delete: if isAdmin();
     }
 

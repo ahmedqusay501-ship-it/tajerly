@@ -93,6 +93,13 @@ async function initStorage() {
     }
 
     window.authApi = {
+      // طلبات الزبون تمر على السيرفر (يعدّ المحاولات ويتحقق) بدل الكتابة المباشرة
+      async customerAction(body) {
+        const res = await fetch('https://tajerly-reset-password.ahmedqusay501.workers.dev/', {
+          method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        const out = await res.json().catch(() => ({}));
+        return { status: res.status, done: out.done || [] };
+      },
       mfaEnabled() { return !!auth.currentUser && multiFactor(auth.currentUser).enrolledFactors.length > 0; },
       async mfaStart() {
         const user = auth.currentUser;
