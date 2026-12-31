@@ -2169,6 +2169,16 @@ button.btn.secondary.home-action-btn .home-action-icon { background: var(--accen
 .medal--still { --rx: 0deg; --rz: 0deg; }
 .medal--still .ml-base, .medal--still .ml-band { display: block; }
 @media (prefers-reduced-motion: reduce) { .ml { animation: none !important; } .medal-stage { transition: none; } }
+/* الموبايل: ميلان وارتفاع أقل حتى تبقى دائرية والختم بوسطها وما تنقص من فوگ */
+@media (max-width: 859px) {
+  #home-screen .home-hero { width: min(230px, 62vw); margin: 0 0 -38px; }
+  #home-screen .medal { --rx: 26deg; --rz: 0deg; }
+  #home-screen .ml-band { --z: 4px; }
+  #home-screen .ml-a { --z: 9px; }
+  #home-screen .ml-b { --z: 14px; }
+  #home-screen .ml-c { --z: 19px; }
+  #home-screen .medal svg.ml-seal { --z: 34px; }
+}
 
 /* ---------- home: sections under the first viewport ---------- */
 #home-screen { display: block; align-items: stretch; padding: 28px 20px 48px; position: relative; overflow-x: hidden; }
