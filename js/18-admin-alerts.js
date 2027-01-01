@@ -17,8 +17,11 @@ function isAdminAlertRole() {
 function pendingJoinRequests() { return data.merchants.filter(m => m.status === 'pending'); }
 function pendingRemovalRequests() { return data.orders.filter(o => o.removalStatus === 'requested'); }
 function pendingCancelRequestGroupIds() {
-  const items = data.orders.filter(o => !o.cancelled && (o.cancelStage === 'customer_requested' || o.cancelStage === 'merchant_approved' || (o.returnStage === 'requested' && o.deliveryStatus === 'received_by_shipping')));
+  const items = data.orders.filter(o => !o.cancelled && (o.cancelStage === 'customer_requested' || o.cancelStage === 'merchant_approved'));
   return groupOrders(items).map(g => g.groupId);
+}
+function pendingReturnRequestGroupIds() {
+  return groupOrders(data.orders.filter(o => !o.cancelled && o.returnStage === 'requested' && o.deliveryStatus === 'received_by_shipping')).map(g => g.groupId);
 }
 function pendingDeliveryRequestGroupIds() {
   // "جاهزة للتوصيل" — the merchant packed it and it's sitting with the platform's shipping
@@ -52,7 +55,7 @@ function merchantsMissingAssignedAgent() {
 }
 
 let adminAlertSeeded = false;
-let adminAlertSeen = { join: new Set(), removal: new Set(), cancel: new Set(), delivery: new Set(), support: new Set(), agentDue: new Set(), noAgentPricing: new Set() };
+let adminAlertSeen = { join: new Set(), removal: new Set(), cancel: new Set(), delivery: new Set(), support: new Set(), returns: new Set(), agentDue: new Set(), noAgentPricing: new Set() };
 let adminAlertSoundEnabled = (localStorage.getItem('adminAlertSoundEnabled') === '1');
 let adminAlertAutoStopHandle = null;
 
@@ -61,6 +64,7 @@ function currentAdminAlertSnapshot() {
     join: pendingJoinRequests().map(m => m.id),
     removal: pendingRemovalRequests().map(o => o.id),
     cancel: pendingCancelRequestGroupIds(),
+    returns: pendingReturnRequestGroupIds(),
     delivery: pendingDeliveryRequestGroupIds(),
     support: unreadSupportChatUids(),
     agentDue: agentsOverDueThreshold(),
@@ -71,7 +75,7 @@ function currentAdminAlertSnapshot() {
 function seedAdminAlertTracking() {
   const snap = currentAdminAlertSnapshot();
   adminAlertSeen = {
-    join: new Set(snap.join), removal: new Set(snap.removal), cancel: new Set(snap.cancel),
+    join: new Set(snap.join), removal: new Set(snap.removal), cancel: new Set(snap.cancel), returns: new Set(snap.returns),
     delivery: new Set(snap.delivery), support: new Set(snap.support), agentDue: new Set(snap.agentDue),
     noAgentPricing: new Set(snap.noAgentPricing)
   };
@@ -88,12 +92,12 @@ function resetAdminAlertTracking() {
 }
 
 const ADMIN_ALERT_SINGULAR = {
-  join: 'طلب انضمام تاجر جديد', removal: 'طلب حذف قطعة من فاتورة', cancel: 'طلب إلغاء من زبون',
+  join: 'طلب انضمام تاجر جديد', removal: 'طلب حذف قطعة من فاتورة', cancel: 'طلب إلغاء من زبون', returns: 'طلب إرجاع (الزبون رفض الاستلام)',
   delivery: 'طلب جاهز للتوصيل', support: 'رسالة دعم جديدة من تاجر/مندوب', agentDue: 'مندوب تجاوز حد المستحقات',
   noAgentPricing: 'محل مصدر سعره "المندوب" وما عنده مندوب مخصص'
 };
 const ADMIN_ALERT_PLURAL = {
-  join: 'طلبات انضمام تجار جدد', removal: 'طلبات حذف قطع', cancel: 'طلبات إلغاء',
+  join: 'طلبات انضمام تجار جدد', removal: 'طلبات حذف قطع', cancel: 'طلبات إلغاء', returns: 'طلبات إرجاع',
   delivery: 'طلبات جاهزة للتوصيل', support: 'رسائل دعم جديدة', agentDue: 'مندوبين تجاوزوا حد المستحقات',
   noAgentPricing: 'محلات مصدر سعرها "المندوب" وما عندها مندوب مخصص'
 };
@@ -185,7 +189,7 @@ function renderAdminAlertUI() {
   const supportCount = unreadSupportChatUids().length;
   const agentDueCount = agentsOverDueThreshold().length;
   const noAgentPricingCount = merchantsMissingAssignedAgent().length;
-  const requestsTotal = joinCount + removalCount + cancelCount;
+  const requestsTotal = joinCount + removalCount + cancelCount + pendingReturnRequestGroupIds().length;
   const grandTotal = requestsTotal + deliveryCount + supportCount + agentDueCount + noAgentPricingCount;
 
   setNavBadgeCount('requests', requestsTotal);
@@ -210,6 +214,7 @@ function renderAdminAlertUI() {
       { count: joinCount, view: 'requests', label: 'طلبات انضمام تجار جدد' },
       { count: removalCount, view: 'requests', label: 'طلبات حذف قطع من الفواتير' },
       { count: cancelCount, view: 'requests', label: 'طلبات إلغاء من الزبائن' },
+      { count: pendingReturnRequestGroupIds().length, view: 'requests', label: 'طلبات إرجاع (الزبون رفض الاستلام)' },
       { count: deliveryCount, view: 'shipping', label: 'طلبات جاهزة للتوصيل' },
       { count: agentDueCount, view: 'agent_accounts', label: 'مندوبين تجاوزوا حد المستحقات غير المسدَّدة' },
       { count: noAgentPricingCount, view: 'admin_tools', label: 'محلات مصدر سعرها "المندوب" وما عندها مندوب مخصص — التوصيل معطّل عندهم' },

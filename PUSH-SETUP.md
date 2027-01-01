@@ -4,8 +4,8 @@
 
 1. **قواعد Firestore**: انشر `firestore.rules` (فيها قاعدة `push_tokens`): `firebase deploy --only firestore:rules`.
 2. **دالة السيرفر**: انسخ `functions-push/notifyMerchantOnOrder.js` لمجلد `functions/` تبعك، صدّرها من `index.js`:
-   `exports.notifyMerchantOnOrder = require('./notifyMerchantOnOrder').notifyMerchantOnOrder;`
-   وانشر: `firebase deploy --only functions:notifyMerchantOnOrder` (يحتاج خطة Blaze مثل باقي الدوال).
+   `Object.assign(exports, require('./notifyMerchantOnOrder'));`
+   وانشر: `firebase deploy --only functions:notifyMerchantOnOrder,functions:notifyOnOrderUpdate,functions:notifyAdminOnJoin` (يحتاج خطة Blaze مثل باقي الدوال).
 3. **تأكد إن Firebase Cloud Messaging API مفعّلة** بمشروعك (Google Cloud Console ← APIs & Services ← Firebase Cloud Messaging API).
 4. **جرّب**: التاجر يفتح لوحته ← «فعّل إشعارات الطلبات» ← تسوي طلب تجريبي من متجره ← يوصل إشعار.
 
@@ -14,5 +14,5 @@
 
 ملاحظات:
 - على الآيفون الإشعارات تشتغل فقط إذا ثبّت التاجر الموقع على الشاشة الرئيسية (iOS 16.4+)، والبطاقة تشرح له ذلك.
-- الإشعار يوصل للتاجر صاحب المتجر فقط، مو لموظفيه.
+- الإشعارات توصل للتاجر وموظفيه (صلاحية الطلبات)، الأدمن، والمندوب وموظفيه.
 - الطلب الواحد (حتى لو كذا قطعة) يرسل إشعار واحد؛ الدالة تسجّل علامة بمجموعة `push_sent` (يكتبها السيرفر بس).

@@ -41,7 +41,8 @@ let pollInFlight = false;
 async function pollForUpdates() {
   // Performance: skip when the tab is hidden, when nothing data-driven is on screen
   // (login page), or when the previous poll hasn't finished (avoids piling up requests).
-  if (document.hidden || pollInFlight) return;
+  // الصفحة المخفية تستمر بالفحص للمسجّل دخوله، حتى يرن الإنذار والموقع بالخلفية
+  if ((document.hidden && !currentRole) || pollInFlight) return;
   const appShell = document.getElementById('app-shell');
   const pubStore = document.getElementById('public-store-screen');
   const appVisible = appShell && appShell.style.display !== 'none';
@@ -108,6 +109,16 @@ async function pollForUpdatesInner() {
   }
 }
 setInterval(pollForUpdates, 15000);
+
+// المتصفح يمنع الصوت بعد تحديث الصفحة لحد أول لمسة — نفتح عناصر الإنذار وياها
+document.addEventListener('pointerdown', () => {
+  ['new-order-alarm-audio', 'admin-alert-audio', 'agent-alarm-audio'].forEach(id => {
+    const a = document.getElementById(id);
+    if (!a || !a.paused) return;
+    a.muted = true;
+    a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; });
+  });
+}, { once: true, capture: true });
 
 // App boot: set up storage (Firebase, or the local fallback if that fails) first,
 // THEN load saved data. routeOnLoad() (called at the end of loadData) decides whether
