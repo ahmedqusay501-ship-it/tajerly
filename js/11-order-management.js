@@ -310,6 +310,7 @@ function renderOwnDeliveryOrders(m) {
     const btn = step === 'receive'
       ? `<button class="btn small" onclick="markOwnDeliveryStep(${g.groupId}, 'none', 'received_by_shipping', this)">تم استلام الطلب بواسطة المندوب</button>`
       : `<button class="btn small" onclick="markOwnDeliveryStep(${g.groupId}, 'received_by_shipping', 'delivered', this)">تم التوصيل</button>`;
+    const waiting = first.returnStage === 'requested';
     return `
     <div class="list-item" style="align-items:flex-start; flex-direction:column; gap:8px;">
       <div style="width:100%;">
@@ -321,7 +322,8 @@ function renderOwnDeliveryOrders(m) {
         ${items.map(o => orderFinanceLine(o)).join('')}
       </div>
       <div style="display:flex; align-items:center; gap:8px; width:100%; justify-content:flex-end; flex-wrap:wrap;">
-        ${btn}
+        ${waiting ? '<span class="badge pending">الزبون رفض الاستلام — بانتظار موافقة الإدارة على الإرجاع</span>' : btn}
+        ${step === 'deliver' && !waiting ? `<button class="btn danger small" onclick="requestRefusedReturn(${g.groupId})">الزبون رفض الاستلام</button>` : ''}
         ${step === 'receive' ? `<button class="btn danger small" onclick="openCancelReasonModal(${g.groupId}, 'merchant', ${jsAttr(m.shop || '')})">إلغاء الطلب</button>` : ''}
       </div>
     </div>`;
@@ -333,7 +335,7 @@ function renderOwnDeliveryOrders(m) {
 }
 
 async function markOwnDeliveryStep(groupId, fromStatus, toStatus, btn) {
-  const items = data.orders.filter(o => (o.orderGroupId || o.id) === groupId && o.status === 'accepted' && !o.cancelled && o.deliveryAgentId == null && o.deliveryStatus === fromStatus);
+  const items = data.orders.filter(o => (o.orderGroupId || o.id) === groupId && o.status === 'accepted' && !o.cancelled && o.deliveryAgentId == null && o.deliveryStatus === fromStatus && o.returnStage !== 'requested');
   if (items.length === 0) { showToast('هذي الفاتورة تغيّرت حالتها — جاري تحديث الشاشة'); renderAll(); return; }
   const m = data.merchants.find(x => x.id === items[0].merchantId);
   if (!m || !m.ownDelivery) { showToast('هذا الإجراء لتوصيل المحل الخاص فقط'); return; }
@@ -356,6 +358,55 @@ async function markOwnDeliveryStep(groupId, fromStatus, toStatus, btn) {
   logAudit(toStatus === 'delivered' ? 'توصيل خاص — تم التوصيل' : 'توصيل خاص — استلام المندوب', `${m.shop || ''} — ${items.length} قطعة`);
   showToast(toStatus === 'delivered' ? 'تم تسجيل الفاتورة كمُوصّلة' : 'تم تسجيل استلام الطلب بواسطة المندوب');
   renderAll();
+}
+
+// توصيل المحل: الزبون رفض الاستلام. التاجر يطلب الإرجاع فقط، والأدمن يوافق (وقتها يصير
+// الطلب مرجّع ويرجع المخزون). الحالة تبقى received_by_shipping لحد قرار الأدمن.
+function refusedReturnItems(groupId, stageOk) {
+  return data.orders.filter(o => (o.orderGroupId || o.id) === groupId && o.status === 'accepted' && !o.cancelled
+    && o.deliveryStatus === 'received_by_shipping' && stageOk(o.returnStage));
+}
+async function saveReturnChange(items, changes, doneMsg) {
+  const before = items.map(o => ({ returnStage: o.returnStage, returnReason: o.returnReason, deliveryStatus: o.deliveryStatus }));
+  items.forEach(o => Object.assign(o, changes));
+  try {
+    if (window.authApi) await Promise.all(items.map(o => window.authApi.saveDoc('orders', String(o.id), orderPayloadForWrite(o))));
+  } catch (e) {
+    console.error('saveReturnChange: order write failed', e);
+    items.forEach((o, i) => { Object.assign(o, before[i]); if (before[i].returnStage === undefined) delete o.returnStage; });
+    showToast('فشل الحفظ — تأكد من الاتصال بالإنترنت وحاول مرة ثانية');
+    renderAll();
+    return false;
+  }
+  showToast(doneMsg);
+  renderAll();
+  return true;
+}
+function requestRefusedReturn(groupId) {
+  openConfirmModal('الزبون رفض الاستلام', 'راح ينرسل طلب إرجاع للإدارة ويا بيانات الزبون. متأكد؟', () => {
+    const items = refusedReturnItems(groupId, s => s !== 'requested');
+    if (items.length) saveReturnChange(items, { returnStage: 'requested', returnReason: 'الزبون رفض الاستلام' }, 'تم إرسال طلب الإرجاع للإدارة');
+  });
+}
+function approveRefusedReturn(groupId) {
+  if (currentRole !== 'admin') return;
+  openConfirmModal('الموافقة على الإرجاع', 'راح يصير الطلب مرجّع ويرجع العدد لمخزون التاجر. متأكد؟', async () => {
+    const items = refusedReturnItems(groupId, s => s === 'requested');
+    if (!items.length) return;
+    if (!await saveReturnChange(items, { returnStage: 'approved', deliveryStatus: 'returned' }, 'تم تسجيل الطلب مرجّع ورجع للمخزون')) return;
+    items.forEach(o => {
+      const m = data.merchants.find(x => x.id === o.merchantId);
+      const p = m && m.products.find(x => x.id === o.productId);
+      if (p) restoreVariantStock(p, o.size, o.color);
+    });
+    saveData();
+    logAudit('موافقة على إرجاع (الزبون رفض الاستلام)', `${items.length} قطعة`);
+    renderAll();
+  });
+}
+function rejectRefusedReturn(groupId) {
+  const items = refusedReturnItems(groupId, s => s === 'requested');
+  if (items.length) saveReturnChange(items, { returnStage: 'denied', returnReason: '' }, 'تم رفض طلب الإرجاع — الطلب رجع للتاجر');
 }
 
 // Finds which delivery agent (an 'employees' record with ownerType 'delivery_agent') is
@@ -556,7 +607,7 @@ function rejectInvoice(groupId) {
 function reverseOrderEffectsOnCancel(o) {
   const m = data.merchants.find(x => x.id === o.merchantId);
   if (!m) return;
-  if (o.status === 'accepted') {
+  if (o.status === 'accepted' && o.returnStage !== 'approved') {
     const p = o.productId ? m.products.find(x => x.id === o.productId) : null;
     if (p) restoreVariantStock(p, o.size, o.color);
     // الرصيد وعدد المبيعات لا يُعدَّلان هنا: syncMerchantBalance (سيرفر) يعكسهما تلقائياً لو كان
@@ -899,7 +950,7 @@ function renderAdminShippingControl() {
   // for it (COD). It's kept in this same screen (rather than a separate one) so the admin
   // doesn't have to hunt for a second list to close these out.
   const readyForDelivery = data.orders
-    .filter(o => (o.deliveryStatus === 'with_shipping' || o.deliveryStatus === 'received_by_shipping' || o.deliveryStatus === 'returned') && !o.cancelled && (o.shippingSpeed || 'fast') === currentShippingSpeedTab)
+    .filter(o => (o.deliveryStatus === 'with_shipping' || o.deliveryStatus === 'received_by_shipping' || o.deliveryStatus === 'returned') && o.returnStage !== 'approved' && !o.cancelled && (o.shippingSpeed || 'fast') === currentShippingSpeedTab)
     .slice().reverse();
   if (readyForDelivery.length === 0) {
     el.innerHTML = `<div class="empty">ما فيه طلبات ${currentShippingSpeedTab === 'fast' ? 'توصيل سوبر' : 'توصيل عادي'} مجهّزة بانتظار التوصيل أو راجعة من التوصيل حالياً</div>`;

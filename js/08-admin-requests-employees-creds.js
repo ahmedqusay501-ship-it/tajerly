@@ -394,9 +394,27 @@ function renderCancelRequestsAdmin() {
   const list = document.getElementById('cancel-requests-admin-list');
   if (!list) return;
   const requests = data.orders.filter(o => !o.cancelled && (o.cancelStage === 'customer_requested' || o.cancelStage === 'merchant_approved')).slice().reverse();
-  if (requests.length === 0) { list.innerHTML = '<div class="empty">ما فيه طلبات إلغاء حالياً</div>'; return; }
+  const returnsHtml = groupOrders(data.orders.filter(o => !o.cancelled && o.returnStage === 'requested' && o.deliveryStatus === 'received_by_shipping')).map(g => {
+    const first = g.orders[0];
+    const m = data.merchants.find(x => x.id === first.merchantId);
+    return `
+    <div class="list-item" style="align-items:flex-start; flex-direction:column; gap:8px;">
+      <div style="width:100%;">
+        <b>${m ? esc(m.shop) : 'تاجر محذوف'}</b>
+        <div style="margin-top:4px;"><span class="badge pending">الزبون رفض الاستلام — طلب إرجاع</span></div>
+        <div style="color:var(--text-mute); font-size:11px; margin-top:4px;">${orderDateTimeLabel(first.date)}</div>
+        ${orderCustomerLine(first)}
+        ${g.orders.map(o => `<div class="invoice-line"><span>${esc(o.productName)}${o.size ? ' — مقاس ' + esc(o.size) : ''}${o.color ? ' — ' + esc(o.color) : ''} — ${fmtNum(o.price)} د</span></div>`).join('')}
+      </div>
+      ${currentRole === 'admin' ? `<div style="display:flex; gap:8px; width:100%; justify-content:flex-end; flex-wrap:wrap;">
+        <button class="btn secondary small" onclick="rejectRefusedReturn(${g.groupId})">رفض الإرجاع</button>
+        <button class="btn danger small" onclick="approveRefusedReturn(${g.groupId})">موافقة — الطلب مرجّع</button>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+  if (requests.length === 0) { list.innerHTML = returnsHtml || '<div class="empty">ما فيه طلبات إلغاء أو إرجاع حالياً</div>'; return; }
   const groups = groupOrders(requests);
-  list.innerHTML = groups.map(g => {
+  list.innerHTML = returnsHtml + groups.map(g => {
     const items = g.orders;
     const first = items[0];
     const m = data.merchants.find(x => x.id === first.merchantId);

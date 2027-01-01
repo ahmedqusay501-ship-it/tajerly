@@ -684,10 +684,16 @@ service cloud.firestore {
           resource.data.get('deliveryAgentId', null) == null &&
           request.resource.data.get('deliveryAgentId', null) == null &&
           request.resource.data.status == resource.data.status &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deliveryStatus', 'returnReason']) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deliveryStatus', 'returnReason', 'returnStage']) &&
+          resource.data.get('returnStage', 'none') != 'requested' &&
           (
-            (resource.data.deliveryStatus == 'none' && request.resource.data.deliveryStatus == 'received_by_shipping') ||
-            (resource.data.deliveryStatus == 'received_by_shipping' && request.resource.data.deliveryStatus == 'delivered')
+            (resource.data.deliveryStatus == 'none' && request.resource.data.deliveryStatus == 'received_by_shipping' &&
+              request.resource.data.get('returnStage', 'none') == resource.data.get('returnStage', 'none')) ||
+            (resource.data.deliveryStatus == 'received_by_shipping' && request.resource.data.deliveryStatus == 'delivered' &&
+              request.resource.data.get('returnStage', 'none') == resource.data.get('returnStage', 'none')) ||
+            // الزبون رفض الاستلام: طلب إرجاع فقط — التحويل لمرجّع بيد الأدمن
+            (resource.data.deliveryStatus == 'received_by_shipping' && request.resource.data.deliveryStatus == 'received_by_shipping' &&
+              request.resource.data.get('returnStage', 'none') == 'requested')
           )
         ) ||
         (
@@ -709,6 +715,7 @@ service cloud.firestore {
           // الحالة: يقبل أو يرفض طلباً معلّقاً فقط، ولا يغيّر غيرها.
           (request.resource.data.status == resource.data.status ||
             (resource.data.status == 'pending' && request.resource.data.status in ['accepted', 'rejected'])) &&
+          request.resource.data.get('returnStage', 'none') == resource.data.get('returnStage', 'none') &&
           request.resource.data.get('integrityFlags', []) == resource.data.get('integrityFlags', []) &&
           request.resource.data.get('legacyCredited', false) == resource.data.get('legacyCredited', false) &&
           request.resource.data.price           == resource.data.price &&

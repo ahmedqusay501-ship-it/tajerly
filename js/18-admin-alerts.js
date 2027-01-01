@@ -17,7 +17,7 @@ function isAdminAlertRole() {
 function pendingJoinRequests() { return data.merchants.filter(m => m.status === 'pending'); }
 function pendingRemovalRequests() { return data.orders.filter(o => o.removalStatus === 'requested'); }
 function pendingCancelRequestGroupIds() {
-  const items = data.orders.filter(o => !o.cancelled && (o.cancelStage === 'customer_requested' || o.cancelStage === 'merchant_approved'));
+  const items = data.orders.filter(o => !o.cancelled && (o.cancelStage === 'customer_requested' || o.cancelStage === 'merchant_approved' || (o.returnStage === 'requested' && o.deliveryStatus === 'received_by_shipping')));
   return groupOrders(items).map(g => g.groupId);
 }
 function pendingDeliveryRequestGroupIds() {
